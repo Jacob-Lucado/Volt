@@ -37,8 +37,18 @@ export interface DraggableWindowProps {
     onPositionChange?: (position: { x: number; y: number }) => void;
     /** How the window shows on phones and tablets. */
     touchPresentation?: TouchPresentation;
+    /** Keeps the window above the other windows, also after a click on one of them. For a dialog that waits for an answer. */
+    stayOnTop?: boolean;
+    /** The public name in `data-volt-window`, for theme CSS. Without it the name is `uniqueKey` without `volt-` at the start. */
+    windowName?: string;
+    /** The window part inside carries `data-volt-window`, not the outer box. */
+    namesItsChild?: boolean;
     children?: ReactNode;
 }
+
+/** The name that theme CSS selects with `[data-volt-window="<name>"]`. */
+export const publicWindowName = (windowName: string | undefined, uniqueKey: Key | null | undefined) =>
+    windowName ?? (typeof uniqueKey === 'string' && uniqueKey ? uniqueKey.replace(/^volt-/, '') : undefined);
 
 export const DraggableWindow: FC<DraggableWindowProps> = (props) => {
     const {
@@ -54,7 +64,10 @@ export const DraggableWindow: FC<DraggableWindowProps> = (props) => {
         constrainToViewport = false,
         unconstrainedPosition = false,
         onPositionChange,
-        touchPresentation = 'auto'
+        touchPresentation = 'auto',
+        stayOnTop = false,
+        windowName,
+        namesItsChild = false
     } = props;
     const [delta, setDelta] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
     const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -70,9 +83,13 @@ export const DraggableWindow: FC<DraggableWindowProps> = (props) => {
     const isTablet = layout === 'tablet-landscape' || layout === 'tablet-portrait';
     const bringToTop = useCallback(() => {
         let zIndex = 400;
-        for (const existingWindow of CURRENT_WINDOWS) {
-            zIndex += 1;
-            existingWindow.style.zIndex = zIndex.toString();
+        // The windows that stay on top get their numbers last.
+        for (const staysOnTop of [false, true]) {
+            for (const existingWindow of CURRENT_WINDOWS) {
+                if (existingWindow.hasAttribute('data-stay-on-top') !== staysOnTop) continue;
+                zIndex += 1;
+                existingWindow.style.zIndex = zIndex.toString();
+            }
         }
     }, []);
 
@@ -307,8 +324,10 @@ export const DraggableWindow: FC<DraggableWindowProps> = (props) => {
             ref={elementRef}
             className="absolute draggable-window"
             data-window-key={uniqueKey ?? undefined}
+            data-stay-on-top={stayOnTop ? '' : undefined}
             data-native-position={hasInitialPosition ? '' : undefined}
-            data-volt-window={touch.mode}
+            data-volt-window={namesItsChild ? undefined : publicWindowName(windowName, uniqueKey)}
+            data-volt-window-mode={touch.mode}
             data-volt-sheet-size={touch.mode === 'sheet' ? touch.sheetSize : undefined}
             data-volt-dragging={touch.sheetHeight !== null ? '' : undefined}
             data-volt-dock-target={touch.isDockTarget ? layout : undefined}

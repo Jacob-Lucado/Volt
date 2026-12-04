@@ -1,8 +1,7 @@
 import { CSSProperties, FC, MouseEvent, useState } from 'react';
 import { ICraftingFurni, LocalizeText } from '../../../../api';
 import craftBackground from '../../../../assets/images/crafting/craft_bg.png';
-import frameBase from '../../../../assets/images/habbo-skin/slices/frame-ubuntu-3-base.png';
-import { useTintedSkin } from '../../../../common';
+import { useTintedFrame } from '../../../../common';
 import { AirSkinButton } from '../../../../common/air/AirSkinButton';
 import { NativeText } from '../../../../common/native-text/NativeText';
 import { useFurnitureCraftingWidget } from '../../../../hooks';
@@ -100,7 +99,7 @@ export const FurnitureCraftingView: FC<{}> = () => {
         startCrafting,
         cancelProgress
     } = useFurnitureCraftingWidget();
-    const frameImage = useTintedSkin(isOpen ? frameBase : null, FRAME_COLOR, 33);
+    const tintedFrameStyle = useTintedFrame(FRAME_COLOR, isOpen);
     const [tooltip, setTooltip] = useState<TooltipState>(null);
 
     if (!isOpen) return null;
@@ -113,14 +112,15 @@ export const FurnitureCraftingView: FC<{}> = () => {
                 aria-label={LocalizeText('crafting.title')}
                 aria-modal="true"
                 className="volt-card-shell volt-card-frame-3 volt-crafting"
+                data-volt-part="window"
                 role="dialog"
-                style={frameImage ? ({ '--volt-card-frame-3': frameImage } as CSSProperties) : undefined}
+                style={tintedFrameStyle}
             >
-                <div className="volt-card-header-shell">
-                    <span className="volt-card-title">{LocalizeText('crafting.title')}</span>
-                    <div className="volt-card-close-button" onClick={close} />
+                <div className="volt-card-header-shell" data-volt-part="window-header">
+                    <span className="volt-card-title" data-volt-part="window-title">{LocalizeText('crafting.title')}</span>
+                    <div className="volt-card-close-button" data-volt-part="window-close" onClick={close} />
                 </div>
-                <div className="volt-crafting__content">
+                <div className="volt-crafting__content" data-volt-part="window-content">
                     <img alt="" className="volt-crafting__background" draggable={false} src={craftBackground} />
                     <div className="volt-crafting__abs" style={at(398, 198, 131, 101)}>
                         {!!icon?.iconUrl && <PivotBitmap height={101} src={icon.iconUrl} width={131} zoom={2} />}

@@ -12,7 +12,7 @@ import {
     ToolbarIconEnum
 } from '@volt/renderer';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CameraEffectSelection, CameraPicture, GetConfigurationValue, loadTrustedCameraImage, LocalizeText, NotificationAlertType, OpenUrl, renderTrustedCamera, SendMessageComposer } from '../../../api';
+import { CameraEffectSelection, CameraPicture, GetConfigurationValue, GetNotEnoughActivityPointsTexts, loadTrustedCameraImage, LocalizeText, NotificationAlertType, OpenUrl, renderTrustedCamera, SendMessageComposer } from '../../../api';
 import creditIcon from '../../../assets/images/camera/checkout/credit.png';
 import ducketIcon from '../../../assets/images/camera/checkout/ducket.png';
 import { VoltCardView } from '../../../common';
@@ -109,10 +109,10 @@ export const CameraWidgetCheckoutView: FC<CameraWidgetCheckoutViewProps> = (prop
     }, [showConfirm]);
 
     const showNotEnoughDucketsAlert = useCallback(() => {
-        const currencyName = LocalizeText(GetConfigurationValue<string>(`activitypoint.name.${CAMERA_POINT_CURRENCY_TYPE}`, 'tooltip.duckets'));
+        const { title, description } = GetNotEnoughActivityPointsTexts(CAMERA_POINT_CURRENCY_TYPE);
 
         showConfirm(
-            LocalizeText('catalog.alert.notenough.activitypoints.description', ['currencyname'], [currencyName]),
+            description,
             () => {
                 const ducketsUrl = GetConfigurationValue<string>('link.format.duckets', '');
 
@@ -121,7 +121,7 @@ export const CameraWidgetCheckoutView: FC<CameraWidgetCheckoutViewProps> = (prop
             () => undefined,
             LocalizeText('generic.ok'),
             null,
-            LocalizeText('catalog.alert.notenough.activitypoints.title', ['currencyname'], [currencyName])
+            title
         );
     }, [showConfirm]);
 
@@ -320,14 +320,14 @@ export const CameraWidgetCheckoutView: FC<CameraWidgetCheckoutViewProps> = (prop
     );
 
     return (
-        <VoltCardView className="volt-camera-checkout" frameStyle={3} isResizable={false} theme="primary-slim">
-            <div className="volt-card-header-shell">
-                <span className="volt-card-title">
+        <VoltCardView windowName="camera-checkout" className="volt-camera-checkout" frameStyle={3} isResizable={false} theme="primary-slim">
+            <div className="volt-card-header-shell" data-volt-part="window-header">
+                <span className="volt-card-title" data-volt-part="window-title">
                     <CameraCenteredText background={0x484949} color={0xffffff} text={LocalizeText('camera.confirm_phase.title')} textStyle="u_frame_title" width={340} />
                 </span>
-                <button aria-label={LocalizeText('generic.close')} className="volt-card-close-button" type="button" onClick={() => processAction('close')} />
+                <button aria-label={LocalizeText('generic.close')} className="volt-card-close-button" data-volt-part="window-close" type="button" onClick={() => processAction('close')} />
             </div>
-            <div className="volt-camera-checkout__list">
+            <div className="volt-camera-checkout__list" data-volt-part="window-content">
                 <div ref={productImageContainerRef} className={`volt-camera-checkout__image${hasRenderingFailed ? ' is-failed' : ''}`}>
                     {!isImageLoaded && !hasRenderingFailed && (
                         <div className="volt-camera-checkout__loading">

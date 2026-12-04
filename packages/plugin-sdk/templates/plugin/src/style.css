@@ -1,0 +1,11 @@
+/*
+ * This CSS is free: write any colour or size. A theme can change a value that starts with --__ID__-.
+ * `volt-plugin check` warns about a var() that is not a value of the contract or of this plugin.
+ */
+.__ID__-count {
+    color: var(--__ID__-count);
+}
+
+.__ID__-count.is-many {
+    font-weight: 700;
+}
