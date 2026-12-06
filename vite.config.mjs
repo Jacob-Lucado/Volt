@@ -1,19 +1,15 @@
 import react from '@vitejs/plugin-react';
 import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, parseAst } from 'vite';
 import sirv from 'sirv';
 import stripJsonComments from 'strip-json-comments';
 import { isValidJsonMode } from './scripts/json-mode.mjs';
+import cssLayers from './scripts/css-layers.cjs';
+import { findRendererRoot } from './scripts/renderer-folder.mjs';
 
-const legacyRendererRoot = resolve(import.meta.dirname, '..', 'renderer');
-// Checkouts cloned before a repository rename keep their old folder name, which
-// tsconfig.json also points at. Linux is case sensitive, so every earlier name
-// (lowercase, and Octane from before the Volt rename) stays in the lookup chain
-// or those checkouts resolve to the legacy path and the config throws.
-const rendererRoot = ['Volt-Renderer', 'volt-renderer', 'Octane-Renderer', 'octane-renderer']
-    .map(folder => resolve(import.meta.dirname, '..', folder))
-    .find(existsSync) ?? legacyRendererRoot;
+// tsconfig.json lists the same folder names.
+const rendererRoot = findRendererRoot(import.meta.dirname) ?? resolve(import.meta.dirname, '..', 'renderer');
 
 // Game assets live outside the repo, in a sibling directory next to Volt.
 // They are NOT placed under public/ on purpose: with ~177k files a symlink
@@ -150,6 +146,167 @@ const preloadAppBundle = () =>
     };
 };
 
+// Plugins get the whole Renderer and Volt's shared code (the open access). Importing a barrel
+// namespace would keep every export in the start chunks, so each open-access module instead
+// re-exports the leaf modules behind the barrel. Leaves the start does not use then land in
+// chunks that load only with plugins.
+const OPEN_ACCESS_PREFIX = 'volt-open-access:';
+
+const voltOpenAccess = () =>
+{
+    const nameOf = node => node.type === 'Identifier' ? node.name : JSON.stringify(node.value);
+    const isTypeOnly = node => node.exportKind === 'type' || node.importKind === 'type';
+    const isExport = node => /^(TS)?Export|^TSNamespaceExport/.test(node.type);
+    const isReexport = node => node.type === 'ExportAllDeclaration' || (node.type === 'ExportNamedDeclaration' && node.source);
+    // A barrel exports only re-exports and types. Any other file is a leaf and is exported whole.
+    // Volt itself imports each barrel, so its other statements run without this module.
+    const isBarrel = body => body.every(node => !isExport(node) || isTypeOnly(node) || isReexport(node));
+    // The names that a file exports from its own code, without `default`. Null when a statement is of a kind this does not read.
+    const localExports = body =>
+    {
+        const names = [];
+
+        for(const node of body.filter(node => isExport(node) && !isTypeOnly(node) && !isReexport(node)))
+        {
+            if(node.type === 'ExportDefaultDeclaration') continue;
+            if(node.type !== 'ExportNamedDeclaration') return null;
+
+            const { declaration } = node;
+
+            if(!declaration) names.push(...node.specifiers.filter(specifier => !isTypeOnly(specifier)).map(specifier => nameOf(specifier.exported)));
+            else if(declaration.type === 'VariableDeclaration' && declaration.declarations.every(item => item.id.type === 'Identifier')) names.push(...declaration.declarations.map(item => item.id.name));
+            else if((declaration.type === 'FunctionDeclaration' || declaration.type === 'ClassDeclaration') && declaration.id) names.push(declaration.id.name);
+            else if(!declaration.type.startsWith('TS') || declaration.type === 'TSEnumDeclaration') return null;
+        }
+
+        return names;
+    };
+
+    const flatten = async (context, file, out, seen) =>
+    {
+        if(seen.has(file)) return;
+        seen.add(file);
+
+        const code = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+        const lang = /\.([jt]sx?)$/.exec(file)?.[1] ?? 'js';
+        let body;
+
+        try
+        {
+            body = parseAst(code, { lang }).body;
+        }
+        catch(error)
+        {
+            throw new Error(`[volt-open-access] cannot parse ${ file }: ${ error.message }`);
+        }
+
+        if(!isBarrel(body))
+        {
+            const locals = localExports(body);
+
+            // A library entry with its own exports and re-exports: its own names come from it, the re-exports from their leaves.
+            // So the leaves that Volt does not use stay out of the start chunks.
+            if(!locals || !body.some(node => isReexport(node) && !isTypeOnly(node)))
+            {
+                out.lines.push(`export * from ${ JSON.stringify(file) };`);
+                return;
+            }
+
+            const fresh = locals.filter(name => !out.names.has(name));
+
+            fresh.forEach(name => out.names.set(name, `${ file }#${ name }`));
+            if(fresh.length) out.lines.push(`export { ${ fresh.join(', ') } } from ${ JSON.stringify(file) };`);
+        }
+
+        for(const node of body.filter(node => isReexport(node) && !isTypeOnly(node)))
+        {
+            const resolved = await context.resolve(node.source.value, file);
+
+            if(!resolved) throw new Error(`[volt-open-access] cannot resolve ${ node.source.value } from ${ file }`);
+
+            if(node.type === 'ExportAllDeclaration' && !node.exported)
+            {
+                await flatten(context, resolved.id, out, seen);
+                continue;
+            }
+
+            const names = node.exported
+                ? [ [ '*', nameOf(node.exported) ] ]
+                : node.specifiers.filter(specifier => !isTypeOnly(specifier)).map(specifier => [ nameOf(specifier.local), nameOf(specifier.exported) ]);
+            const fresh = names.filter(([ local, exported ]) =>
+            {
+                const origin = `${ resolved.id }#${ local }`;
+                const known = out.names.get(exported);
+
+                // A library can export one binding on two paths. In the code of Volt and the Renderer, two bindings with one name are an error.
+                if(known && known !== origin && !/[\\/]node_modules[\\/]/.test(resolved.id)) throw new Error(`[volt-open-access] ${ exported } is exported twice, from ${ known } and from ${ origin }`);
+                if(!known) out.names.set(exported, origin);
+
+                return !known;
+            });
+            const source = JSON.stringify(resolved.id);
+
+            if(!fresh.length) continue;
+            if(node.exported) out.lines.push(`export * as ${ fresh[0][1] } from ${ source };`);
+            else out.lines.push(`export { ${ fresh.map(([ local, exported ]) => local === exported ? local : `${ local } as ${ exported }`).join(', ') } } from ${ source };`);
+        }
+    };
+
+    return {
+        name: 'volt-open-access',
+        resolveId(id)
+        {
+            if(id.startsWith(OPEN_ACCESS_PREFIX)) return `\0${ id }`;
+        },
+        async load(id)
+        {
+            if(!id.startsWith(`\0${ OPEN_ACCESS_PREFIX }`)) return;
+
+            const barrel = await this.resolve(id.slice(OPEN_ACCESS_PREFIX.length + 1), resolve(import.meta.dirname, 'src/index.tsx'));
+            const out = { lines: [], names: new Map() };
+
+            await flatten(this, barrel.id, out, new Set());
+
+            return out.lines.join('\n');
+        }
+    };
+};
+
+// postcss.config.js puts Volt's CSS into the `volt` layer. The page declares the order of all layers
+// before any CSS loads, and each built CSS file declares it again for pages that load it another way.
+const voltCssLayers = () => ({
+    name: 'volt-css-layers',
+    enforce: 'post',
+    transformIndexHtml: () => [ { tag: 'style', children: cssLayers.LAYER_ORDER, injectTo: 'head-prepend' } ],
+    generateBundle(options, bundle)
+    {
+        for(const file of Object.values(bundle).filter(file => file.type === 'asset' && file.fileName.endsWith('.css')))
+        {
+            const source = String(file.source);
+            const unknown = [ ...source.matchAll(/@layer\s+([\w.,\s-]+?)\s*[;{]/g) ]
+                .flatMap(match => match[1].split(',').map(name => name.trim().split('.')[0]))
+                .filter(name => !cssLayers.LAYERS.includes(name));
+
+            if(unknown.length) this.error(`${ file.fileName } uses the CSS layer "${ unknown[0] }", which is not in the layer order of scripts/css-layers.cjs`);
+
+            file.source = `${ cssLayers.LAYER_ORDER }\n${ source }`;
+        }
+    }
+});
+
+// The contract lists of the SDK are made from the source. A build fails while they are out of date.
+const voltContractCheck = () => ({
+    name: 'volt-contract-check',
+    apply: 'build',
+    async buildStart()
+    {
+        const { staleContractFiles } = await import('./packages/plugin-sdk/scripts/generate-contract.mjs');
+        const stale = await staleContractFiles().catch(error => this.error(error.message));
+
+        if(stale.length) this.error(`The SDK contract lists ${ stale.join(', ') } differ from the source. Run node packages/plugin-sdk/scripts/generate-contract.mjs`);
+    }
+});
+
 // Where the dev server forwards /api/* (login, maintenance, auth). The
 // emulator serves that HTTP API on its WebSocket port. Resolution order:
 //   1. AUTH_PROXY_TARGET (cmd: set AUTH_PROXY_TARGET=...; PowerShell:
@@ -276,7 +433,10 @@ export default defineConfig({
             }
         }),
         voltAssetsServer(),
-        preloadAppBundle()
+        preloadAppBundle(),
+        voltOpenAccess(),
+        voltCssLayers(),
+        voltContractCheck()
     ],
     define: {
         __VOLT_JSON_MODE__: JSON.stringify(voltJsonMode)
@@ -411,6 +571,9 @@ export default defineConfig({
 
                     if(norm.includes('node_modules'))
                     {
+                        // Open access shares these libraries whole. Without a named chunk, the parts that only plugins and themes
+                        // use go into chunks that load with them, and the start loads only what Volt uses itself.
+                        if(/\/node_modules\/(framer-motion|motion-dom|motion-utils|@tanstack\/(react-)?query-core|@tanstack\/react-query)\//.test(norm)) return undefined;
                         if(norm.includes('@volt/renderer') || norm.includes('renderer3')) return 'volt-renderer';
                         if(norm.match(/\/react(-dom)?\/|\/scheduler\//) || norm.includes('react-error-boundary')) return 'vendor-react';
                         if(norm.includes('framer-motion')) return 'vendor-motion';

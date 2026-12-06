@@ -1,4 +1,11 @@
-import { useEffect, useState } from 'react';
+import { CSSProperties, useEffect, useState } from 'react';
+import shinyDefault from '../../assets/images/habbo-skin/slices/button-shiny-default.png';
+import shinyDisabled from '../../assets/images/habbo-skin/slices/button-shiny-disabled.png';
+import shinyHover from '../../assets/images/habbo-skin/slices/button-shiny-hover.png';
+import shinyPressed from '../../assets/images/habbo-skin/slices/button-shiny-pressed.png';
+import frameBase from '../../assets/images/habbo-skin/slices/frame-ubuntu-3-base.png';
+import { getThemeImage, THEME_IMAGES } from '../../plugins/themeImages';
+import { useThemeImagesRevision } from '../../plugins/useThemeImagesRevision';
 
 const tintedSkins = new Map<string, Promise<string>>();
 
@@ -48,6 +55,10 @@ export const TintSkinImage = (src: string, color: number, rows: number = -1): Pr
             resolve(canvas.toDataURL('image/png'));
         };
         image.onerror = () => reject(new Error(`could not load ${ src }`));
+
+        // A theme image from another address, such as a development server, must allow CORS, or the canvas cannot read it.
+        if (new URL(src, window.location.href).origin !== window.location.origin) image.crossOrigin = 'anonymous';
+
         image.src = src;
     });
 
@@ -81,4 +92,46 @@ export const useTintedSkin = (src: string, color: number, rows: number = -1): st
     }, [src, color, rows]);
 
     return url;
+};
+
+/**
+ * The style of a window frame in its own colour: the grey frame, or the one of the theme, multiplied by `color`.
+ * Only the title rows are coloured. Undefined until the frame is ready, or when `color` is null.
+ */
+export const useTintedFrame = (color: number | null, isShown = true): CSSProperties | undefined =>
+{
+    useThemeImagesRevision();
+
+    const theme = getThemeImage('window.frame.base');
+    const slice = theme?.slice ?? THEME_IMAGES['window.frame.base'].slice;
+    const url = useTintedSkin(isShown && color !== null ? theme?.url ?? frameBase : null, color, slice[0]);
+
+    if (!url) return undefined;
+
+    return {
+        '--volt-card-frame-3': url,
+        '--volt-card-frame-3-slice': slice.join(' '),
+        '--volt-card-frame-3-width': slice.map(size => `${ size }px`).join(' ')
+    } as CSSProperties;
+};
+
+/**
+ * The four states of the shiny button, the grey skin or the one of the theme, multiplied by `color`. `border` holds the border
+ * sizes of the theme image and is empty without a theme image.
+ */
+export const useTintedShinyButton = (color: number) =>
+{
+    useThemeImagesRevision();
+
+    const image = (state: '' | '.hover' | '.pressed' | '.disabled', standard: string) => getThemeImage(`button.shiny${ state }`)?.url ?? standard;
+    const normal = useTintedSkin(image('', shinyDefault), color);
+    const hover = useTintedSkin(image('.hover', shinyHover), color);
+    const pressed = useTintedSkin(image('.pressed', shinyPressed), color);
+    const disabled = useTintedSkin(image('.disabled', shinyDisabled), color);
+    const slice = getThemeImage('button.shiny')?.slice;
+    const border: CSSProperties = slice
+        ? { borderWidth: slice.map(size => `${ size }px`).join(' '), borderImageSlice: `${ slice.join(' ') } fill`, borderImageWidth: slice.map(size => `${ size }px`).join(' ') }
+        : {};
+
+    return { normal, hover, pressed, disabled, border };
 };

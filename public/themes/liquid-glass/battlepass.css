@@ -1,0 +1,83 @@
+/*
+ * The battle pass in liquid glass: a light, soft stage, soft track colours with round corners and a light shadow, glass pill
+ * labels and a smooth bar. The values are listed in docs/plugins/interface-parts.md of Volt. In the values of cards, labels
+ * and the emblem, currentColor is the colour of the track.
+ */
+:root {
+    --battlepass-gold: #f2a531;
+    --battlepass-free: #3d9fe8;
+    --battlepass-stage: #e8eef7;
+    --battlepass-progress: #00b4c0;
+    --battlepass-stage-fill:
+        radial-gradient(ellipse 60% 80% at 0% 0%, rgba(255, 214, 150, 0.55), rgba(255, 214, 150, 0) 70%),
+        radial-gradient(ellipse 60% 90% at 100% 100%, rgba(120, 190, 255, 0.5), rgba(120, 190, 255, 0) 70%),
+        linear-gradient(160deg, #fff4e6, #eaf1ff 45%, #dcebff);
+    --battlepass-header-fill: rgba(255, 255, 255, 0.6);
+    --battlepass-ink: rgba(28, 34, 52, 0.14);
+    --battlepass-text: var(--lg-text, #20242d);
+    --battlepass-text-muted: var(--lg-text-muted, #4b5160);
+    --battlepass-shine: #ffffff;
+    --battlepass-focus: var(--lg-focus, #1a7499);
+    --battlepass-font: var(--lg-font, Ubuntu, sans-serif);
+    --battlepass-outline: none;
+    --battlepass-radius: 12px;
+    --battlepass-round: 999px;
+    --battlepass-shadow: 0 1px 3px rgba(16, 22, 40, 0.14);
+
+    --battlepass-card-fill: linear-gradient(180deg, color-mix(in srgb, currentColor 45%, #ffffff), currentColor 72%);
+    --battlepass-card-edge: color-mix(in srgb, currentColor 90%, #1b2030);
+    --battlepass-card-band: rgba(255, 255, 255, 0.62);
+    --battlepass-card-text: color-mix(in srgb, currentColor 12%, #1b2030);
+    --battlepass-glow: #ffffff;
+    --battlepass-dim: #dde3ec;
+    --battlepass-dim-share: 70%;
+    --battlepass-ready: #ffffff;
+    --battlepass-ready-ring: 0 0 0 1px color-mix(in srgb, currentColor 70%, #ffffff), 0 0 0 3px color-mix(in srgb, currentColor 40%, transparent), 0 2px 6px rgba(16, 22, 40, 0.16);
+
+    --battlepass-art: 0;
+    --battlepass-plate-fill: linear-gradient(180deg, color-mix(in srgb, currentColor 52%, #ffffff), color-mix(in srgb, currentColor 90%, #ffffff));
+    --battlepass-plate-edge: color-mix(in srgb, currentColor 90%, #1b2030);
+
+    --battlepass-bar-fill: linear-gradient(180deg, color-mix(in srgb, var(--battlepass-progress) 70%, #ffffff), var(--battlepass-progress));
+    --battlepass-bar-groove: rgba(28, 34, 52, 0.07);
+    --battlepass-bar-divider: transparent;
+    --battlepass-chip: #ffffff;
+    --battlepass-tick: var(--lg-on, #2fb65a);
+    --battlepass-sign-fill: #ffffff;
+    --battlepass-sign-edge: color-mix(in srgb, currentColor 34%, #1b2030);
+}
+
+/* Dark mode: the same stage at night. Deep blue-grey with a faint warm and blue light, track cards in deeper tones of
+   their colour with light text, and dark chips. */
+html[data-volt-color-scheme='dark'] {
+    --battlepass-stage: #1b202b;
+    --battlepass-stage-fill:
+        radial-gradient(ellipse 60% 80% at 0% 0%, rgba(242, 165, 49, 0.16), rgba(242, 165, 49, 0) 70%),
+        radial-gradient(ellipse 60% 90% at 100% 100%, rgba(61, 159, 232, 0.2), rgba(61, 159, 232, 0) 70%),
+        linear-gradient(160deg, #232634, #1c2230 45%, #19212f);
+    --battlepass-header-fill: rgba(255, 255, 255, 0.05);
+    --battlepass-ink: rgba(220, 228, 245, 0.16);
+    --battlepass-shine: rgba(255, 255, 255, 0.22);
+    --battlepass-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+    --battlepass-card-fill: linear-gradient(180deg, color-mix(in srgb, currentColor 64%, #1b202b), color-mix(in srgb, currentColor 40%, #1b202b) 72%);
+    --battlepass-card-edge: color-mix(in srgb, currentColor 75%, #1b202b);
+    --battlepass-card-band: rgba(10, 13, 20, 0.35);
+    --battlepass-card-text: color-mix(in srgb, currentColor 14%, #ffffff);
+    --battlepass-glow: color-mix(in srgb, currentColor 55%, #ffffff);
+    --battlepass-dim: #1b202b;
+    /* The light see-through rim of some pictures (the diamond) turns grey on a dark fill. This drops the see-through
+       pixels and keeps every colour of the picture. */
+    --battlepass-picture-filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='a' color-interpolation-filters='sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3C/svg%3E#a");
+    --battlepass-ready: color-mix(in srgb, currentColor 30%, #ffffff);
+    --battlepass-ready-ring: 0 0 0 1px color-mix(in srgb, currentColor 80%, #ffffff), 0 0 0 3px color-mix(in srgb, currentColor 45%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
+
+    --battlepass-plate-fill: linear-gradient(180deg, color-mix(in srgb, currentColor 62%, #1b202b), color-mix(in srgb, currentColor 40%, #1b202b));
+    --battlepass-plate-edge: color-mix(in srgb, currentColor 75%, #ffffff);
+
+    --battlepass-bar-fill: linear-gradient(180deg, color-mix(in srgb, var(--battlepass-progress) 80%, #ffffff), var(--battlepass-progress));
+    --battlepass-bar-groove: rgba(0, 0, 0, 0.35);
+    --battlepass-chip: #2b3141;
+    --battlepass-sign-fill: #2b3141;
+    --battlepass-sign-edge: color-mix(in srgb, currentColor 55%, #ffffff);
+}

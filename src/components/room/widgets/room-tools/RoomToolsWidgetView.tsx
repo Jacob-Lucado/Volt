@@ -4,9 +4,9 @@ import { GetConfigurationValue, IsTabletLayout, IsTouchLayout, LocalizeText, Sen
 import { localizeWithFallback } from '../../../../api/utils/localizeWithFallback';
 import { useAchievements, useMessageEvent, useNavigatorData, useVoltEvent, useRoom } from '../../../../hooks';
 import { classNames } from '../../../../layout';
-import { getRegisteredPlugins, IVoltPlugin, subscribePlugins } from '../../../plugins/VoltPluginApi';
+import { usePluginRoomTools } from '../../../../plugins/PluginSlots';
 import { getRoomHistoryList, useRoomToolsHistoryStore } from './roomToolsHistoryStore';
-import { RoomToolsTouchView } from './RoomToolsTouchView';
+import { RoomToolsTouchTool, RoomToolsTouchView } from './RoomToolsTouchView';
 import { applyRoomZoom, getLogicalRoomZoomScale, getNearestZoomScale, getNextZoomScale } from './roomZoom.helpers';
 
 // UI flag 2 (SessionDataManager.setRoomToolsState): set while the room tools are expanded; new users start collapsed.
@@ -27,16 +27,11 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
     const [isOpenHistory, setIsOpenHistory] = useState<boolean>(false);
     const historyEntries = useRoomToolsHistoryStore((state) => state.entries);
     const historyIndex = useRoomToolsHistoryStore((state) => state.index);
-    const [plugins, setPlugins] = useState<IVoltPlugin[]>([]);
     const { navigatorData } = useNavigatorData();
     const { hasWiredAchievements } = useAchievements();
+    const pluginTools = usePluginRoomTools();
     const { roomSession = null } = useRoom();
     const layout = useVoltLayout();
-
-    useEffect(() => {
-        setPlugins(getRegisteredPlugins());
-        return subscribePlugins(() => setPlugins(getRegisteredPlugins()));
-    }, []);
 
     const getLogicalZoomScale = () => {
         if (!roomSession) return 1;
@@ -119,6 +114,8 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
                 if (entry) TryVisitRoom(entry.roomId);
                 return;
             }
+            default:
+                pluginTools.find((tool) => tool.id === action)?.onClick();
         }
     };
 
@@ -148,7 +145,7 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
         updateZoomScale();
     });
 
-    const tools = [
+    const tools: RoomToolsTouchTool[] = [
         ...(hasWiredAchievements
             ? [{ action: 'achievements', icon: 'icon-room-achievements', label: localizeWithFallback('room.achievements.button.text', 'Achievements') }]
             : []),
@@ -157,7 +154,8 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
         ...(navigatorData.canRate || hasLikedRoom
             ? [{ action: 'like_room', icon: 'icon-like-room', label: LocalizeText('room.like.button.text'), disabled: hasLikedRoom }]
             : []),
-        { action: 'toggle_room_link', icon: 'icon-room-link', label: LocalizeText('navigator.embed.caption') }
+        { action: 'toggle_room_link', icon: 'icon-room-link', label: LocalizeText('navigator.embed.caption') },
+        ...pluginTools.map((tool) => ({ action: tool.id, icon: '', iconUrl: tool.icon, label: tool.label }))
     ];
 
     const toggleTools = () => {
@@ -171,8 +169,8 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
     const canZoomOut = getNextZoomScale(zoomScale, -1) !== getNearestZoomScale(zoomScale);
 
     // room_tools_toolbar_xml: the window is as tall as its visible list items (zoom 30, buttons 25, history 43).
-    const toolCount = tools.length + plugins.length;
-    const windowHeight = 30 + toolCount * 25 + 43;
+    // A plugin row is 34 high, so a toolbar size sprite such as the Builders Club one fits without scaling.
+    const windowHeight = 30 + tools.length * 25 + pluginTools.length * 9 + 43;
     const historyOpen = isOpenHistory && isToolsOpen;
 
     if (IsTouchLayout(layout)) {
@@ -180,7 +178,6 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
             <RoomToolsTouchView
                 showColumn={IsTabletLayout(layout)}
                 tools={tools}
-                plugins={plugins}
                 zoomText={LocalizeText('room.zoom.text', ['zoom_level'], [getZoomText(zoomScale)])}
                 canZoomIn={canZoomIn}
                 canZoomOut={canZoomOut}
@@ -197,6 +194,7 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
     return (
         <div
             className={classNames('volt-room-tools-container', !isToolsOpen && 'is-collapsed')}
+            data-volt-part="room-tools"
             style={{ '--room-tools-height': `${windowHeight}px` } as CSSProperties}
         >
             <div className="volt-room-tools">
@@ -221,22 +219,14 @@ export const RoomToolsWidgetView: FC<{}> = (props) => {
                     {tools.map((tool) => (
                         <div
                             key={tool.action}
-                            className={classNames('room-tool-row', `room-tool-row--${tool.action}`, tool.disabled && 'is-disabled')}
+                            className={classNames('room-tool-row', `room-tool-row--${tool.action}`, tool.iconUrl && 'room-tool-row--plugin', tool.disabled && 'is-disabled')}
                             title={tool.label}
                             onClick={() => !tool.disabled && handleToolClick(tool.action)}
                         >
                             <div className="room-tool-icon">
-                                <div className={classNames('volt-icon', tool.icon)} />
+                                {tool.iconUrl ? <img alt="" src={tool.iconUrl} /> : <div className={classNames('volt-icon', tool.icon)} />}
                             </div>
                             <span className="room-tool-label">{tool.label}</span>
-                        </div>
-                    ))}
-                    {plugins.map((plugin) => (
-                        <div key={plugin.name} className="room-tool-row" title={plugin.label} onClick={() => plugin.onOpen()}>
-                            <div className="room-tool-icon">
-                                <div className={classNames('volt-icon', plugin.icon || 'icon-cog')} />
-                            </div>
-                            <span className="room-tool-label">{plugin.label}</span>
                         </div>
                     ))}
                     <div className="room-history-controls">

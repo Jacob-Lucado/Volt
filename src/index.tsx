@@ -5,6 +5,8 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { StartVoltLayout } from './api/touch';
 import { App } from './App';
 import { LoadingView } from './components/loading/LoadingView';
+import { startPlugins } from './plugins/startPlugins';
+import { startTheme } from './plugins/startTheme';
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -17,6 +19,7 @@ const queryClient = new QueryClient({
 });
 
 import './css/habbo/HabboTheme.css';
+import './css/habbo/ThemeImages.css';
 import './css/index.css';
 
 import './css/avatar-editor/AvatarEditorView.css';
@@ -102,6 +105,7 @@ import './css/user-settings/UserSettingsView.css';
 
 import './css/vault/VaultView.css';
 import './css/widgets/FurnitureWidgets.css';
+import './css/widgets/PollWidget.css';
 import './css/widgets/EffectBoxDialog.css';
 import './css/widgets/FurnitureNativeDialogs.css';
 import './css/WiredView.css';
@@ -129,7 +133,8 @@ import './css/touch/TouchQuests.css';
 import './css/common/ClassicScrollbar.css';
 
 // bootstrap.ts mounts the app once the configuration has loaded.
-export const mountApp = () => {
+export const mountApp = (deployBaseUrl: string) => {
+    startTheme(deployBaseUrl).catch((error) => console.error('[theme] the theme did not start', error));
     document.documentElement.classList.add('has-classic-scrollbar');
     StartVoltLayout();
 
@@ -149,4 +154,6 @@ export const mountApp = () => {
             </QueryClientProvider>
         </StrictMode>
     );
+
+    startPlugins(deployBaseUrl).catch((error) => console.error('[plugins] the plugins did not start', error));
 };

@@ -4,53 +4,26 @@
  */
 :root {
     --habbo-blue: #418db0;
-    --habbo-blue-light: #67a3bf;
-    --habbo-blue-highlight: #5ba4c4;
-    --habbo-blue-dark: #2e6f8a;
     --habbo-blue-header: #0e3f52;
     --habbo-blue-header-border: #376275;
-    --habbo-frame-border: #283f5d;
     --habbo-surface: #dfdfdf;
+    --habbo-frame-surface: #e9e9e1;
     --habbo-surface-warm: #ecece4;
     --habbo-panel: #f7f7f2;
     --habbo-tab: #b6bec5;
-    --habbo-tab-active: #dfdfdf;
-    --habbo-grid: #cdd3d9;
-    --habbo-grid-active: #ececec;
     --habbo-select: #63c5e9;
     --habbo-select-outer: #82d1ed;
     --habbo-close: #921911;
-    --habbo-close-hover: #b9322a;
-    --habbo-toolbar: #555555;
     --habbo-nav-border: #eceae0;
     --habbo-text: #151515;
     --habbo-text-muted: #666666;
     --habbo-success: #00800b;
     --habbo-danger: #a81a12;
-    --habbo-buy-top: #3dcc45;
-    --habbo-buy-mid: #1aa022;
-    --habbo-buy-bottom: #128818;
-    --habbo-buy-border: #0a5a10;
-    --habbo-buy-text: #ffffff;
-    --habbo-frame-side: 10px;
-    --habbo-frame-header-h: 33px;
-    --habbo-frame-bottom: 10px;
-    --habbo-tab-h: 32px;
-    --habbo-tab-cap: 9px;
-    --habbo-header-controls-w: 43px;
-    --habbo-purse-bg: rgba(104, 102, 97, 0.65);
     --habbo-purse-divider: #444444;
-    --habbo-purse-hc-border: rgba(59, 57, 51, 0.8);
     --habbo-purse-credit: #d5af22;
     --habbo-purse-diamond: #38caeb;
     --habbo-purse-ducket: #d787d7;
-    --habbo-purse-help: #217bb5;
-    --habbo-purse-settings: #726b86;
-    --habbo-purse-hc: #3b9333;
-    --habbo-purse-hc-dark: #2d7228;
     --habbo-purse-hc-text: #00c1c4;
-    --habbo-purse-width: 230px;
-    --habbo-purse-height: 77px;
 }
 
 /* AIR default button: Ubuntu gray 9-slice. */
@@ -63,9 +36,9 @@
     padding: 0 5px;
     border: 3px solid transparent !important;
     border-radius: 0 !important;
-    border-image-source: var(--habbo-skin-button) !important;
-    border-image-slice: 3 fill !important;
-    border-image-width: 3px !important;
+    border-image-source: var(--volt-image-button) !important;
+    border-image-slice: var(--volt-image-button-slice) fill !important;
+    border-image-width: var(--volt-image-button-width) !important;
     border-image-repeat: stretch !important;
     background: transparent !important;
     color: #111111 !important;
@@ -81,13 +54,13 @@
 
 .habbo-btn-secondary:hover,
 .habbo-btn-slice:hover {
-    border-image-source: var(--habbo-skin-button-hover) !important;
+    border-image-source: var(--volt-image-button-hover) !important;
     filter: none;
 }
 
 .habbo-btn-secondary:active,
 .habbo-btn-slice:active {
-    border-image-source: var(--habbo-skin-button-pressed) !important;
+    border-image-source: var(--volt-image-button-pressed) !important;
     filter: none;
     box-shadow: none !important;
 }
@@ -96,7 +69,7 @@
 .habbo-btn-slice:disabled,
 .habbo-btn-secondary.pointer-events-none,
 .habbo-btn-slice.pointer-events-none {
-    border-image-source: var(--habbo-skin-button-disabled) !important;
+    border-image-source: var(--volt-image-button-disabled) !important;
     color: #777777 !important;
     opacity: 1;
     cursor: not-allowed;
@@ -117,9 +90,9 @@
     border-style: solid !important;
     border-color: transparent !important;
     border-radius: 0 !important;
-    border-image-source: var(--habbo-skin-shiny-thick-green) !important;
-    border-image-slice: 5 fill !important;
-    border-image-width: 5px !important;
+    border-image-source: var(--volt-image-button-green) !important;
+    border-image-slice: var(--volt-image-button-green-slice) fill !important;
+    border-image-width: var(--volt-image-button-green-width) !important;
     border-image-repeat: stretch !important;
     background: transparent !important;
     color: #ffffff !important;
@@ -137,7 +110,7 @@
 .habbo-btn-buy:hover,
 .habbo-btn-success:hover,
 .habbo-btn-green:hover {
-    border-image-source: var(--habbo-skin-shiny-thick-green-hover) !important;
+    border-image-source: var(--volt-image-button-green-hover) !important;
     filter: none;
 }
 
@@ -145,7 +118,7 @@
 .habbo-btn-buy:active,
 .habbo-btn-success:active,
 .habbo-btn-green:active {
-    border-image-source: var(--habbo-skin-shiny-thick-green-pressed) !important;
+    border-image-source: var(--volt-image-button-green-pressed) !important;
     filter: none;
     box-shadow: none !important;
 }
@@ -158,7 +131,7 @@
 .habbo-btn-buy.pointer-events-none,
 .habbo-btn-success.pointer-events-none,
 .habbo-btn-green.pointer-events-none {
-    border-image-source: var(--habbo-skin-shiny-thick-green-disabled) !important;
+    border-image-source: var(--volt-image-button-green-disabled) !important;
     color: #e8f8e8 !important;
     opacity: 1;
     cursor: not-allowed;
@@ -175,9 +148,9 @@
     border-style: solid !important;
     border-color: transparent !important;
     border-radius: 0 !important;
-    border-image-source: var(--habbo-skin-shiny-red) !important;
-    border-image-slice: 5 fill !important;
-    border-image-width: 5px !important;
+    border-image-source: var(--volt-image-button-red) !important;
+    border-image-slice: var(--volt-image-button-red-slice) fill !important;
+    border-image-width: var(--volt-image-button-red-width) !important;
     border-image-repeat: stretch !important;
     background: transparent !important;
     color: #ffffff !important;
@@ -192,18 +165,18 @@
 }
 
 .habbo-btn-danger:hover {
-    border-image-source: var(--habbo-skin-shiny-red-hover) !important;
+    border-image-source: var(--volt-image-button-red-hover) !important;
     filter: none;
 }
 
 .habbo-btn-danger:active {
-    border-image-source: var(--habbo-skin-shiny-red-pressed) !important;
+    border-image-source: var(--volt-image-button-red-pressed) !important;
     box-shadow: none !important;
 }
 
 .habbo-btn-danger:disabled,
 .habbo-btn-danger.pointer-events-none {
-    border-image-source: var(--habbo-skin-shiny-red-disabled) !important;
+    border-image-source: var(--volt-image-button-red-disabled) !important;
     opacity: 1;
     cursor: not-allowed;
     filter: none;
@@ -214,9 +187,9 @@
 .habbo-btn-black.habbo-btn-black:not(.air-skin-button) {
     border: 3px solid transparent !important;
     border-radius: 0 !important;
-    border-image-source: var(--habbo-skin-button-black) !important;
-    border-image-slice: 3 fill !important;
-    border-image-width: 3px !important;
+    border-image-source: var(--volt-image-button-black) !important;
+    border-image-slice: var(--volt-image-button-black-slice) fill !important;
+    border-image-width: var(--volt-image-button-black-width) !important;
     border-image-repeat: stretch !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -226,19 +199,19 @@
 }
 
 .habbo-btn-black.habbo-btn-black:not(.air-skin-button):hover {
-    border-image-source: var(--habbo-skin-button-black-hover) !important;
+    border-image-source: var(--volt-image-button-black-hover) !important;
     background: transparent !important;
     color: #ffffff !important;
 }
 
 .habbo-btn-black.habbo-btn-black:not(.air-skin-button):active {
-    border-image-source: var(--habbo-skin-button-black-pressed) !important;
+    border-image-source: var(--volt-image-button-black-pressed) !important;
     background: transparent !important;
 }
 
 .habbo-btn-black.habbo-btn-black:not(.air-skin-button).pointer-events-none,
 .habbo-btn-black.habbo-btn-black:not(.air-skin-button):disabled {
-    border-image-source: var(--habbo-skin-button-black-disabled) !important;
+    border-image-source: var(--volt-image-button-black-disabled) !important;
     background: transparent !important;
     opacity: 1 !important;
     color: #ffffff !important;
@@ -255,20 +228,20 @@
 .habbo-btn-buy.active,
 .habbo-btn-success.active,
 .habbo-btn-green.active {
-    border-image-source: var(--habbo-skin-shiny-thick-green-pressed) !important;
+    border-image-source: var(--volt-image-button-green-pressed) !important;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.34) !important;
     filter: none;
 }
 
 .habbo-btn-secondary.active,
 .habbo-btn-slice.active {
-    border-image-source: var(--habbo-skin-button-pressed) !important;
+    border-image-source: var(--volt-image-button-pressed) !important;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28) !important;
     filter: none;
 }
 
 .habbo-btn-danger.active {
-    border-image-source: var(--habbo-skin-shiny-red-pressed) !important;
+    border-image-source: var(--volt-image-button-red-pressed) !important;
     box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.34) !important;
     filter: none;
 }
@@ -289,7 +262,7 @@ input[type='checkbox'],
     -webkit-appearance: none;
     border: 0;
     border-radius: 0;
-    background: var(--habbo-skin-checkbox) no-repeat center / 19px 20px;
+    background: var(--volt-image-checkbox) no-repeat center / 19px 20px;
     box-shadow: none;
     cursor: pointer;
     image-rendering: var(--volt-pixel-art, pixelated);
@@ -297,7 +270,7 @@ input[type='checkbox'],
 
 input[type='checkbox']:checked,
 .form-check-input[type='checkbox']:checked {
-    background-image: var(--habbo-skin-checkbox-checked);
+    background-image: var(--volt-image-checkbox-checked);
 }
 
 input[type='radio'],
@@ -310,7 +283,7 @@ input[type='radio'],
     -webkit-appearance: none;
     border: 0;
     border-radius: 0;
-    background: var(--habbo-skin-radio) no-repeat center / 11px 12px;
+    background: var(--volt-image-radio) no-repeat center / 11px 12px;
     box-shadow: none;
     cursor: pointer;
     image-rendering: var(--volt-pixel-art, pixelated);
@@ -318,7 +291,7 @@ input[type='radio'],
 
 input[type='radio']:checked,
 .form-check-input[type='radio']:checked {
-    background-image: var(--habbo-skin-radio-checked);
+    background-image: var(--volt-image-radio-checked);
 }
 
 input[type='checkbox']:focus-visible,
