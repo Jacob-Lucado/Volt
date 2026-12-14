@@ -7,8 +7,8 @@ import { useVoltEvent } from '../../events';
  * onto the UI event bus. Pure subscription — no React state, no return
  * value. Mount this once where polls should be observable.
  *
- * The poll window state lives in usePollSessions; the actions are in
- * usePollActions.
+ * This is the "subscriptions" half of the proposal #4 split for
+ * usePollWidget. The "actions" half is in usePollActions.
  */
 export const usePollSubscriptions = (): void => {
     useVoltEvent<RoomSessionPollEvent>(RoomSessionPollEvent.OFFER, (event) => {
