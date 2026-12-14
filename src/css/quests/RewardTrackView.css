@@ -22,15 +22,17 @@
     height: 722px !important;
     min-height: 722px !important;
     max-height: 722px !important;
-    color: #000;
+    color: var(--volt-reward-track-text);
     font-family: HabboAirUbuntu, Ubuntu, sans-serif;
-    --volt-card-text: #000;
+    --volt-card-text: var(--volt-reward-track-text);
 }
 
 /* RewardTrackTheme.resolve(): frame, recolorable borders and the HsvLayerColor shades they derive. */
 .volt-card-shell.volt-reward-track,
 .volt-card-shell.volt-reward-track[data-theme="blue"] {
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-blue.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #3576b9;
     --rt-border-light: url("../../assets/images/reward-track/air/border-15-ddebf9.png");
     --rt-border-medium: url("../../assets/images/reward-track/air/border-15-cfe2f9.png");
@@ -45,6 +47,8 @@
 
 .volt-card-shell.volt-reward-track[data-theme="orange"] {
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-orange.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #c97918;
     --rt-border-light: url("../../assets/images/reward-track/air/border-15-ffefd6.png");
     --rt-border-medium: url("../../assets/images/reward-track/air/border-15-ffdfb2.png");
@@ -59,6 +63,8 @@
 
 .volt-card-shell.volt-reward-track[data-theme="forest_green"] {
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-forest-green.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #3f8a45;
     --rt-border-light: url("../../assets/images/reward-track/air/border-15-e1f3df.png");
     --rt-border-medium: url("../../assets/images/reward-track/air/border-15-cdeacb.png");
@@ -73,6 +79,8 @@
 
 .volt-card-shell.volt-reward-track[data-theme="red"] {
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-red.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #b84b4b;
     --rt-border-light: url("../../assets/images/reward-track/air/border-15-f8dddd.png");
     --rt-border-medium: url("../../assets/images/reward-track/air/border-15-f1cccc.png");
@@ -87,6 +95,8 @@
 
 .volt-card-shell.volt-reward-track[data-theme="cyan"] {
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-cyan.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #1f9eb3;
     --rt-border-light: url("../../assets/images/reward-track/air/border-15-dcf7fb.png");
     --rt-border-medium: url("../../assets/images/reward-track/air/border-15-c7eff5.png");
@@ -1614,18 +1624,18 @@
     inset: 0;
     z-index: -1;
     border: 5px solid transparent;
-    border-image: var(--habbo-skin-shiny) 5 fill / 5px stretch;
+    border-image: var(--volt-image-button-shiny) var(--volt-image-button-shiny-slice) fill / var(--volt-image-button-shiny-width) stretch;
     image-rendering: pixelated;
 }
 
 .volt-reward-track .volt-reward-track-btn:hover:not(:disabled)::before,
 .volt-reward-track-premium .volt-reward-track-btn:hover:not(:disabled)::before {
-    border-image-source: var(--habbo-skin-shiny-hover);
+    border-image-source: var(--volt-image-button-shiny-hover);
 }
 
 .volt-reward-track .volt-reward-track-btn:active:not(:disabled)::before,
 .volt-reward-track-premium .volt-reward-track-btn:active:not(:disabled)::before {
-    border-image-source: var(--habbo-skin-shiny-pressed);
+    border-image-source: var(--volt-image-button-shiny-pressed);
 }
 
 .volt-reward-track .volt-reward-track-btn:disabled,
@@ -1635,7 +1645,7 @@
 
 .volt-reward-track .volt-reward-track-btn:disabled::before,
 .volt-reward-track-premium .volt-reward-track-btn:disabled::before {
-    border-image-source: var(--habbo-skin-shiny-disabled);
+    border-image-source: var(--volt-image-button-shiny-disabled);
 }
 
 /* get_premium_btn / confirm_button: the shiny skin multiplied by #B265CE, bold white label. */
@@ -1689,10 +1699,12 @@
     height: calc(352px - var(--rt-shrink, 0px)) !important;
     min-height: calc(352px - var(--rt-shrink, 0px)) !important;
     max-height: calc(352px - var(--rt-shrink, 0px)) !important;
-    color: #000;
+    color: var(--volt-reward-track-text);
     font-family: HabboAirUbuntu, Ubuntu, sans-serif;
-    --volt-card-text: #000;
+    --volt-card-text: var(--volt-reward-track-text);
     --volt-card-frame-3: url("../../assets/images/reward-track/air/frame-premium.png");
+    --volt-card-frame-3-slice: 33 10 10 10;
+    --volt-card-frame-3-width: 33px 10px 10px 10px;
     --volt-card-frame-3-title: #7b3fa1;
 }
 
@@ -1963,35 +1975,38 @@
     inset: 0;
     z-index: -1;
     border: 5px solid transparent;
-    border-image: var(--habbo-skin-shiny) 5 fill / 5px stretch;
+    border-image: var(--volt-image-button-shiny) var(--volt-image-button-shiny-slice) fill / var(--volt-image-button-shiny-width) stretch;
     image-rendering: pixelated;
 }
 
 .volt-reward-track .volt-reward-track-admin-toggle:hover::before {
-    border-image-source: var(--habbo-skin-shiny-hover);
+    border-image-source: var(--volt-image-button-shiny-hover);
 }
 
 .volt-reward-track-content {
     position: relative;
 }
 
-.volt-reward-track-admin {
-    --rta-bg: #ecece4;
-    --rta-panel: #f7f7f2;
+:root {
+    --volt-reward-track-text: #000000;
+    --rta-bg: var(--habbo-surface-warm);
+    --rta-panel: var(--habbo-panel);
     --rta-panel-top: #fffdf5;
     --rta-panel-alt: #e9e9df;
     --rta-border: #9d9d96;
     --rta-border-dark: #5f5f59;
     --rta-text: #20201d;
     --rta-muted: #60605a;
-    --rta-blue: #418db0;
-    --rta-blue-dark: #0e3f52;
+    --rta-blue: var(--habbo-blue);
+    --rta-blue-dark: var(--habbo-blue-header);
     --rta-blue-light: #dcecf5;
     --rta-green: #1a7f2c;
     --rta-danger: #b83b32;
     --rta-premium: #6b3fa0;
     --rta-premium-light: #ece1f6;
+}
 
+.volt-reward-track-admin {
     display: flex;
     flex-direction: column;
     gap: 6px;

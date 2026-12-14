@@ -40,7 +40,7 @@ import { WiredDropdown } from '../WiredDropdown';
 import { WiredHierarchicalDropdown } from '../WiredHierarchicalDropdown';
 import { WiredRadioGroup, WiredCheckboxOption } from '../WiredOptions';
 import { WiredNumberInput } from '../WiredNumberInput';
-import { WiredText } from '../WiredText';
+import { WiredSurfaceContext, WiredText } from '../WiredText';
 import { WiredSourceTypeSelector } from '../WiredSourceTypeSelector';
 import { WiredVariableFxPreviewView } from './WiredVariableFxPreviewView';
 import { WiredVariableFxAudienceView } from './WiredVariableFxAudienceView';
@@ -49,6 +49,7 @@ import { buildWiredVariablePickerEntries, flattenWiredVariablePickerEntries, IWi
 import { tokenOfVariableSlot, variableSlotOf, WIRED_VARIABLE_ABSENT } from '../../../../api';
 import { useWiredNativeVariables } from '../../../../hooks';
 import { WiredExtraBaseView } from './WiredExtraBaseView';
+import { resolveWiredFxColor, wiredFxColorTypeName } from '../../../room/widgets/wired-fx/WiredFxColor';
 
 export interface WiredExtraVariableFxViewProps {
     category: number;
@@ -67,6 +68,9 @@ interface IFxVariableTokens {
     audience: string;
 }
 
+/** The fill of the bordered settings boxes; native text is composited on it. */
+const WIRED_FX_BORDER_SURFACE_COLOR = 0xd9d9d9;
+
 const VISIBILITY_OPTIONS: IFxOption[] = [
     { value: WIRED_FX_VISIBILITY.EVERYONE, key: 'wiredfurni.params.variablefx.visibility.everyone', fallback: 'Everyone' },
     { value: WIRED_FX_VISIBILITY.ONLY_USER, key: 'wiredfurni.params.variablefx.visibility.only_user', fallback: 'Only the user' },
@@ -84,38 +88,33 @@ const SHOW_MODE_OPTIONS: IFxOption[] = [
 /** The bars a segmented renderer or a level badge can be: the labels for the renderer ids the styles offer. */
 const fxBranchLabel = (prefix: string) => localizeWithFallback(`wiredfurni.params.variablefx.icon.${prefix}`, prefix);
 
-const BAR_OPTIONS: Record<number, IFxOption> = {
-    [WIRED_FX_RENDERER.CLASSIC_MINI]: { value: WIRED_FX_RENDERER.CLASSIC_MINI, key: 'wiredfurni.params.variablefx.style.classic_mini', fallback: 'Classic mini' },
-    [WIRED_FX_RENDERER.BLOCK]: { value: WIRED_FX_RENDERER.BLOCK, key: 'wiredfurni.params.variablefx.style.block', fallback: 'Blocks' },
-    [WIRED_FX_RENDERER.STRIPED]: { value: WIRED_FX_RENDERER.STRIPED, key: 'wiredfurni.params.variablefx.style.striped', fallback: 'Striped' },
-    [WIRED_FX_RENDERER.ARROW]: { value: WIRED_FX_RENDERER.ARROW, key: 'wiredfurni.params.variablefx.style.arrow', fallback: 'Arrows' }
-};
+const rendererOption = (value: number): IFxOption => ({ value, key: `wiredfurni.params.variablefx.renderer.${value}`, fallback: String(value) });
 
-/** The colour an id stands for: the server's dynamic ids, the palette, or the style's own. */
-const colourOption = (value: number): IFxOption => {
-    switch (value) {
-        case WIRED_FX_COLOR_NOT_APPLICABLE:
-            return { value, key: 'wiredfurni.params.variablefx.color.default', fallback: "The style's own" };
-        case WIRED_FX_COLOR_DYNAMIC_RED_TO_GREEN:
-            return { value, key: 'wiredfurni.params.variablefx.color.red_to_green', fallback: 'Red to green by value' };
-        case WIRED_FX_COLOR_DYNAMIC_LEVELLING:
-            return { value, key: 'wiredfurni.params.variablefx.color.levelling', fallback: 'By level (red to green)' };
-        case WIRED_FX_COLOR_DYNAMIC_TEAM:
-            return { value, key: 'wiredfurni.params.variablefx.color.team', fallback: "The holder's team colour" };
-        default: {
-            const palette = WIRED_FX_PALETTE.find((entry) => entry.id === value);
+const NOT_APPLICABLE_OPTION: IFxOption = { value: -1, key: 'wiredfurni.params.variablefx.not_applicable', fallback: 'Not applicable' };
 
-            return { value, key: palette?.key ?? '', fallback: palette?.fallback ?? String(value) };
-        }
-    }
+const DYNAMIC_COLORS = [WIRED_FX_COLOR_DYNAMIC_RED_TO_GREEN, WIRED_FX_COLOR_DYNAMIC_LEVELLING, WIRED_FX_COLOR_DYNAMIC_TEAM];
+
+/** A colour's label: dynamic colours get the "[Dynamic]" prefix and metallic ones "[Metallic]", except on number displays. */
+const colourLabel = (value: number, category: number): string => {
+    const palette = WIRED_FX_PALETTE.find((entry) => entry.id === value);
+    const label = localizeWithFallback(`wiredfurni.params.variablefx.color.${value}`, palette?.fallback ?? String(value));
+    const prefix = DYNAMIC_COLORS.includes(value)
+        ? 'wiredfurni.params.variablefx.color.prefix.dynamic'
+        : resolveWiredFxColor(wiredFxColorTypeName(value)).isMetallic && category !== WIRED_FX_CATEGORY.NUMBER_DISPLAY
+          ? 'wiredfurni.params.variablefx.color.prefix.metallic'
+          : null;
+
+    return prefix ? `${localizeWithFallback(prefix, prefix)} ${label}` : label;
 };
 
 const widthOption = (value: number): IFxOption => {
-    if (value === WIRED_FX_WIDTH_NOT_APPLICABLE) return { value, key: 'wiredfurni.params.variablefx.width.not_applicable', fallback: 'Not applicable' };
     const width = WIRED_FX_WIDTHS.find((entry) => entry.id === value);
 
-    return { value, key: width?.key ?? '', fallback: width?.fallback ?? String(value) };
+    return { value, key: `wiredfurni.params.variablefx.width.${value}`, fallback: width?.fallback ?? 'Not applicable' };
 };
+
+/** The id when the new style allows it, otherwise the style's default. */
+const keepIfAllowed = (current: number, allowed: number[], fallback: number) => (allowed.includes(current) ? current : fallback);
 
 const variableTokensFromWire = (variableIds: string[]): IFxVariableTokens => ({
     overrideMin: tokenOfVariableSlot(variableIds[0]),
@@ -207,16 +206,16 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
         patchVariables({ overrideMin: '', overrideMax: '' });
     };
 
-    // A style brings its own colour, width and renderer; the level bar follows the style too.
+    // A choice the new style also allows is kept; any other falls back to the style's default.
     const chooseStyle = (styleId: number) => {
         const next = wiredVariableFxStyle(category, styleId);
 
         patch({
             styleId: next.styleId,
-            colorId: next.defaultColorId,
-            widthId: next.defaultWidthId,
-            rendererId: next.defaultRendererId,
-            categoryExtra: category === WIRED_FX_CATEGORY.LEVELLING_PROGRESS ? next.defaultSubRendererId : params.categoryExtra
+            colorId: keepIfAllowed(params.colorId, next.colorIds, next.defaultColorId),
+            widthId: keepIfAllowed(params.widthId, next.widthIds, next.defaultWidthId),
+            rendererId: keepIfAllowed(params.rendererId, next.rendererIds, next.defaultRendererId),
+            categoryExtra: category === WIRED_FX_CATEGORY.LEVELLING_PROGRESS ? keepIfAllowed(params.categoryExtra, next.subRendererIds, next.defaultSubRendererId) : params.categoryExtra
         });
     };
 
@@ -238,10 +237,10 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
         setVariableIds(variableIdsFor(params, variables, usesRange, needsAudience));
     };
 
-    const select = (label: string, value: number, options: IFxOption[], onChange: (value: number) => void, testId?: string, disabled = false) => (
+    const select = (label: string, value: number, options: IFxOption[], onChange: (value: number) => void, testId?: string, disabled = false, optionLabel?: (option: IFxOption) => string) => (
         <div className="volt-wired-fx-editor__named-row" data-testid={testId}>
             <WiredText text={label} />
-            <WiredDropdown caption={label} value={value} options={options.map(option => ({ id: option.value, label: localizeWithFallback(option.key, option.fallback) }))} disabled={disabled} onChange={onChange} />
+            <WiredDropdown caption={label} value={value} options={options.map(option => ({ id: option.value, label: optionLabel ? optionLabel(option) : localizeWithFallback(option.key, option.fallback) }))} disabled={disabled} onChange={onChange} />
         </div>
     );
 
@@ -268,6 +267,7 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
     const sourceControls = <WiredSourceTypeSelector types={['furni', 'user']} value={params.source === WIRED_FX_SOURCE.FURNI ? 'furni' : 'user'}
         onChange={type => chooseSource(type === 'furni' ? WIRED_FX_SOURCE.FURNI : WIRED_FX_SOURCE.USER)} />;
     const changeControls = (
+        <WiredSurfaceContext.Provider value={WIRED_FX_BORDER_SURFACE_COLOR}>
         <fieldset className="volt-wired-fx-editor__change-settings" disabled={params.showMode !== WIRED_FX_SHOW_MODE.WHEN_CHANGES}>
             <div className="volt-wired-fx-editor__update-mask">
                 {[[1, 'Created variable'], [2, 'Increased variable'], [4, 'Decreased variable'], [8, 'Unchanged variable']].map(([bit, label], index) => (
@@ -287,6 +287,7 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
                 checked={params.showOnMouseHover === 1} disabled={params.showMode !== WIRED_FX_SHOW_MODE.WHEN_CHANGES}
                 onChange={checked => patch({ showOnMouseHover: checked ? 1 : 0 })} last />
         </fieldset>
+        </WiredSurfaceContext.Provider>
     );
 
     return (
@@ -301,14 +302,15 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
                     onChange={styleId => chooseStyle(parseInt(styleId, 10))} />}>
                 <div className="volt-wired-fx-editor__style-content">
                 <WiredVariableFxPreviewView key={`${trigger?.id}-${category}`} params={params} category={category} icon={icon} />
+                <WiredSurfaceContext.Provider value={WIRED_FX_BORDER_SURFACE_COLOR}>
                 <div className="volt-wired-fx-editor__visualization">
                     <WiredText bold text={localizeWithFallback('wiredfurni.params.variablefx.visualization', 'Visualization')} />
-                    {categoryHasColor && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.color', 'Colour'), params.colorId, style.colorIds.map(colourOption), colorId => patch({ colorId }), 'fx-color', style.colorIds.length <= 1)}
+                    {categoryHasColor && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.color', 'Colour'), params.colorId, style.colorIds.map(value => ({ value, key: '', fallback: '' })), colorId => patch({ colorId }), 'fx-color', style.colorIds.length <= 1, option => colourLabel(option.value, category))}
                     {categoryHasWidth && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.width', 'Width'), params.widthId, style.widthIds.map(widthOption), widthId => patch({ widthId }), undefined, style.widthIds.length <= 1 || (segmentsAllowed && params.segments > 0))}
-                    {categoryHasRenderer && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.renderer', 'Bar'), params.rendererId, style.rendererIds.map(id => BAR_OPTIONS[id] ?? { value: id, key: '', fallback: String(id) }), rendererId => patch({ rendererId }), undefined, style.rendererIds.length <= 1)}
-                    {showsLevelBar && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.sub_renderer', 'Bar beside the badge'), params.categoryExtra, style.subRendererIds.map(id => BAR_OPTIONS[id] ?? { value: id, key: '', fallback: String(id) }), categoryExtra => patch({ categoryExtra }), undefined, style.subRendererIds.length <= 1)}
+                    {categoryHasRenderer && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.renderer', 'Bar'), params.rendererId, style.rendererIds.map(rendererOption), rendererId => patch({ rendererId }), undefined, style.rendererIds.length <= 1)}
+                    {showsLevelBar && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.sub_renderer', 'Bar beside the badge'), params.categoryExtra, style.subRendererIds.map(rendererOption), categoryExtra => patch({ categoryExtra }), undefined, style.subRendererIds.length <= 1)}
                     {categoryHasSegments && select(localizeWithFallback('wiredfurni.params.variablefx.visualization.segments', 'Segments'), segmentsAllowed ? params.segments : -1,
-                        segmentsAllowed ? Array.from({ length: WIRED_FX_SEGMENTS_MAX + 1 }, (_, value) => ({ value, key: value === 0 ? 'wiredfurni.params.variablefx.visualization.segments.not_specified' : '', fallback: value === 0 ? 'Not specified' : String(value) })) : [{ value: -1, key: '', fallback: 'Not applicable' }],
+                        segmentsAllowed ? Array.from({ length: WIRED_FX_SEGMENTS_MAX + 1 }, (_, value) => ({ value, key: value === 0 ? 'wiredfurni.params.variablefx.visualization.segments.not_specified' : '', fallback: value === 0 ? 'Not specified' : String(value) })) : [NOT_APPLICABLE_OPTION],
                         segments => patch({ segments }), 'fx-segments', !segmentsAllowed)}
                     {showsIcon && <>
                         <div className="volt-wired-fx-editor__named-row" data-testid="fx-icon">
@@ -324,6 +326,7 @@ export const WiredExtraVariableFxView: FC<WiredExtraVariableFxViewProps> = (prop
                             WIRED_FX_NUMBER_ALIGNMENTS.map((alignment, value) => ({ value, key: `wiredfurni.params.variablefx.icon_alignment.${alignment}`, fallback: alignment })), categoryExtra => patch({ categoryExtra }))}
                     </>}
                 </div>
+                </WiredSurfaceContext.Provider>
                 </div>
             </WiredSection>
             {usesRange && <WiredSection title={localizeWithFallback('wiredfurni.params.variablefx.value_range', 'Value range')}>

@@ -17,6 +17,8 @@ import {
 import { useCallback } from 'react';
 import { HasPermission, Permission } from '../../../api/permissions';
 import { CanOpenUserChooser, ChatMessageTypeEnum, GetClubMemberLevel, GetConfigurationValue, LocalizeText, SendMessageComposer } from '../../../api';
+import { beforeChatSend, runPluginCommand } from '../../../plugins/pluginExtensions';
+import { PLUGIN_STATUS_LINK } from '../../../plugins/pluginParts';
 import { useNotification } from '../../notification';
 import { useWiredToolsActions } from '../../wired-tools/useWiredToolsActions';
 import { useRoom } from '../useRoom';
@@ -260,6 +262,11 @@ export const useChatInputActions = () => {
                     case ':billsonnn':
                         showVoltAlert();
                         return null;
+                    case ':clientplugins':
+                        if (!HasPermission(Permission.ModerationTool)) break;
+
+                        CreateLinkEvent(PLUGIN_STATUS_LINK);
+                        return null;
                     case ':settings':
                         if (roomSession && (roomSession.isRoomOwner || HasPermission(Permission.RoomOwnerAny))) {
                             SendMessageComposer(new RoomSettingsComposer(roomSession.roomId));
@@ -268,6 +275,8 @@ export const useChatInputActions = () => {
                         return null;
                 }
             }
+
+            if (runPluginCommand(text)) return null;
 
             if (!roomSession) return null;
 
@@ -293,7 +302,7 @@ export const useChatInputActions = () => {
                 }
             };
 
-            dispatchChatMessage(text);
+            beforeChatSend(text, chatType, recipientName, dispatchChatMessage);
 
             return null;
         },

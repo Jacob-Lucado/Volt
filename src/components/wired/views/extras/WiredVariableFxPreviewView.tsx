@@ -1,8 +1,10 @@
-import { IWiredVariableFxConfig } from '@volt/renderer';
+import { GetSessionDataManager, IWiredVariableFxConfig } from '@volt/renderer';
 import { FC, useLayoutEffect, useRef, useState } from 'react';
-import { IWiredVariableFxParams, localizeWithFallback, WIRED_FX_CATEGORY, WIRED_FX_COLOR_DYNAMIC_TEAM, WIRED_FX_NUMBER_ALIGNMENTS, WIRED_FX_STATUS_BAR_THEMES } from '../../../../api';
+import { IWiredVariableFxParams, localizeWithFallback, resolveWiredStyle, WIRED_FX_CATEGORY, WIRED_FX_COLOR_DYNAMIC_TEAM, WIRED_FX_NUMBER_ALIGNMENTS, WIRED_FX_STATUS_BAR_THEMES } from '../../../../api';
 import randomizeIcon from '../../../../assets/images/wired/native/variablefx_randomize.png';
+import { useWired, useWiredTools } from '../../../../hooks';
 import { WiredVariableFxStatusView } from '../../../room/widgets/wired-fx/WiredVariableFxStatusView';
+import { WiredShellButton } from '../WiredShellHeaderView';
 import { WiredText } from '../WiredText';
 
 const TEAM_COLORS = ['#df291e', '#36b24a', '#3b7de3', '#ffd83d'];
@@ -48,17 +50,24 @@ export const sampleWiredFxPreview = (state: PreviewState, params: IWiredVariable
 };
 
 export const WiredVariableFxPreviewView: FC<{ params: IWiredVariableFxParams; category: number; icon: string }> = ({ params, category, icon }) => {
+    const { trigger = null } = useWired();
+    const { activeWiredStyle } = useWiredTools();
+    const shellStyle = resolveWiredStyle(activeWiredStyle, GetSessionDataManager().getFloorItemData(trigger?.spriteId)?.className);
     const [sample, setSample] = useState(initialState);
     const [zoom, setZoom] = useState(1);
     const frame = useRef<HTMLDivElement>(null);
-    const extra: Record<string, string> = { segments: String(params.segments), sub_renderer: String(params.categoryExtra), icon, icon_alignment: WIRED_FX_NUMBER_ALIGNMENTS[params.categoryExtra] ?? 'left' };
+    // The style's own extras, then segments, the level bar and the number icon only where the category uses them.
+    const extra: Record<string, string> = {};
     if (category === WIRED_FX_CATEGORY.STATUS_BAR) {
         const theme = WIRED_FX_STATUS_BAR_THEMES[params.styleId];
-        if (theme) Object.assign(extra, { icon: theme.icon, color: theme.color ?? '', metallic: String(theme.metallic) });
+        if (theme) Object.assign(extra, theme.color === null ? { icon: theme.icon } : { icon: theme.icon, color: theme.color, metallic: String(theme.metallic) });
     }
     if (category === WIRED_FX_CATEGORY.HEALTH_POINTS && params.styleId === 0) extra.icon = 'misc_heart';
     if (category === WIRED_FX_CATEGORY.BOSS_BAR && params.styleId === 0) Object.assign(extra, { icon: 'misc_skull', icon_alignment: 'double' });
     if (category === WIRED_FX_CATEGORY.BOSS_BAR && params.styleId === 2) Object.assign(extra, { icon: 'xmas26.snowman', icon_alignment: 'double', color: '#3C5B92', metallic: 'true' });
+    if (params.segments > 0) extra.segments = String(params.segments);
+    if (category === WIRED_FX_CATEGORY.LEVELLING_PROGRESS) extra.sub_renderer = String(params.categoryExtra);
+    if (category === WIRED_FX_CATEGORY.NUMBER_DISPLAY) Object.assign(extra, { icon, icon_alignment: WIRED_FX_NUMBER_ALIGNMENTS[params.categoryExtra] ?? 'left' });
     if (category === WIRED_FX_CATEGORY.NUMBER_DISPLAY) extra.design = ['freeze_style', 'shalimar', 'blocky'][params.styleId] ?? 'freeze_style';
     const config: IWiredVariableFxConfig = { configId: 0, userFx: params.source === 1, showMode: 0, updateMask: 15, showOnMouseHover: false, showDurationMs: 0,
         category, styleId: params.styleId, colorId: params.colorId, widthId: params.widthId, rendererId: params.rendererId,
@@ -81,6 +90,6 @@ export const WiredVariableFxPreviewView: FC<{ params: IWiredVariableFxParams; ca
         <div className="volt-wired-fx-preview__viewport"><div ref={frame} style={{ transform: `scale(${zoom})` }}>
             <WiredVariableFxStatusView config={config} entry={{ key: 'preview', status, changedAt: 0, previousValue: sample.previous }} />
         </div></div>
-        <button type="button" className="volt-wired-fx-preview__randomize" title={localizeWithFallback('wiredfurni.params.variablefx.preview.randomize', 'Randomize preview')} onClick={() => setSample(previous => sampleWiredFxPreview(previous, params, category))}><img src={randomizeIcon} alt="" /></button>
+        <WiredShellButton shellStyle={shellStyle} className="volt-wired__icon-button volt-wired-fx-preview__randomize" title={localizeWithFallback('wiredfurni.params.variablefx.preview.randomize', 'Randomize preview')} onClick={() => setSample(previous => sampleWiredFxPreview(previous, params, category))}><img src={randomizeIcon} alt="" /></WiredShellButton>
     </div>;
 };

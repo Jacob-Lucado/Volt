@@ -20,7 +20,7 @@
     padding: 0 8px;
     border-style: solid;
     border-width: 0;
-    border-image: url('../../assets/images/habbo-skin/slices/button-black-default.png') 3 fill / 3px stretch;
+    border-image: var(--volt-image-button-black) var(--volt-image-button-black-slice) fill / var(--volt-image-button-black-width) stretch;
     background: transparent;
     color: #ffffff;
     font: 700 13px Ubuntu, sans-serif;
@@ -30,7 +30,7 @@
     image-rendering: var(--volt-pixel-art, pixelated);
 
     &:active {
-        border-image-source: url('../../assets/images/habbo-skin/slices/button-black-pressed.png');
+        border-image-source: var(--volt-image-button-black-pressed);
     }
 
     img {
@@ -380,6 +380,11 @@ html[data-volt-device='tablet'] .volt-touch-infosheet {
     }
 }
 
+/* The bot and pet InfoStands stay above the toolbar and the chat bar. */
+html[data-volt-touch='on'] .volt-infostand-dock {
+    bottom: calc(var(--volt-bottom-hud-height) + 6px);
+}
+
 /* ---------- Context menus ---------- */
 
 html[data-volt-touch='on'] .volt-context-menu:not(.air-name-bubble) {
@@ -423,6 +428,16 @@ html[data-volt-touch='on'] .volt-context-menu:is(.volt-avatar-action-menu--class
     .air-avatar-menu-buttons {
         width: 170px;
         gap: 2px;
+    }
+
+    .air-avatar-menu-buttons > .air-avatar-menu-form {
+        padding-right: 5px;
+    }
+
+    .air-avatar-menu-form > input {
+        height: 28px;
+        padding: 0 6px;
+        line-height: 26px;
     }
 
     .air-avatar-menu-buttons > .volt-context-menu-item {

@@ -176,6 +176,12 @@
         justify-content: flex-start;
     }
 
+    .room-tool-row--plugin .room-tool-icon img {
+        max-width: 22px;
+        max-height: 22px;
+        object-fit: contain;
+    }
+
     .room-tool-icon .volt-icon {
         flex: 0 0 auto;
         background-repeat: no-repeat !important;
@@ -747,15 +753,16 @@
     position: absolute;
     left: 3px;
     top: 3px;
-    width: auto;
-    height: auto;
-    max-width: 30px;
-    max-height: 30px;
+    width: 30px;
+    height: 30px;
+    max-width: none;
+    max-height: none;
 }
 
 .swf-chat-input .habbicon-chat-trigger::before {
     content: '';
     position: absolute;
+    z-index: 1;
     left: 23px;
     top: 2px;
     width: 18px;
@@ -767,6 +774,7 @@
 .swf-chat-input .habbicon-chat-trigger::after {
     content: '';
     position: absolute;
+    z-index: 1;
     left: 24px;
     top: 26px;
     width: 12px;
@@ -1096,6 +1104,18 @@
     border-image-width: 5px;
     border-image-repeat: stretch;
     image-rendering: var(--volt-pixel-art, pixelated);
+}
+
+.air-avatar-menu-buttons > .air-avatar-menu-form {
+    padding: 0 3px 3px;
+}
+
+.air-avatar-menu-form > input {
+    height: 22px;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 20px;
 }
 
 .air-avatar-menu-buttons > .volt-context-menu-item + .volt-context-menu-item {
@@ -1639,7 +1659,7 @@
     height: 24px;
     padding: 0;
     border: 5px solid transparent;
-    border-image: url('../../assets/images/habbo-skin/slices/button-shiny-thick-default.png') 5 fill / 5px stretch;
+    border-image: var(--volt-image-button-thick) var(--volt-image-button-thick-slice) fill / var(--volt-image-button-thick-width) stretch;
     background: transparent;
     color: #000000;
     font: inherit;
@@ -1647,11 +1667,11 @@
 }
 
 .air-friend-request__accept:hover {
-    border-image-source: url('../../assets/images/habbo-skin/slices/button-shiny-thick-hover.png');
+    border-image-source: var(--volt-image-button-thick-hover);
 }
 
 .air-friend-request__accept:active {
-    border-image-source: url('../../assets/images/habbo-skin/slices/button-shiny-thick-pressed.png');
+    border-image-source: var(--volt-image-button-thick-pressed);
 }
 
 .air-friend-request__accept-icon {
@@ -1679,16 +1699,16 @@
     left: 173px;
     width: 19px;
     height: 20px;
-    background: url('../../assets/images/habbo-skin/slices/close-3-default.png') no-repeat;
+    background: var(--volt-image-window-close) no-repeat;
     cursor: pointer;
 }
 
 .air-friend-request__close:hover {
-    background-image: url('../../assets/images/habbo-skin/slices/close-3-hover.png');
+    background-image: var(--volt-image-window-close-hover);
 }
 
 .air-friend-request__close:active {
-    background-image: url('../../assets/images/habbo-skin/slices/close-3-pressed.png');
+    background-image: var(--volt-image-window-close-pressed);
 }
 
 /* avatar_info_widget: the 129x39 AIR bubble. The skin body sits 6px inside the window and the 13x9 pointer is bottom centred; the relationship icon (16x14 at 2,4) paints at 10,12.

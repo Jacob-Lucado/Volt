@@ -1,5 +1,5 @@
 import { GetSessionDataManager, RoomObjectType } from '@volt/renderer';
-import { Dispatch, FC, SetStateAction, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { ChatEntryType, LocalizeText, ReportState, ReportType } from '../../api';
 import { DraggableWindow, LayoutAvatarImageView } from '../../common';
 import { useChatHistory, useFriendsState, useHelp, useMessenger } from '../../hooks';
@@ -20,7 +20,7 @@ const getFocusableControls = (container: HTMLElement) =>
         (element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && getComputedStyle(element).visibility === 'visible'
     );
 
-export const HelpWindow: FC<{ isVisible: boolean; setIsVisible: Dispatch<SetStateAction<boolean>>; onClose: () => void }> = ({
+export const HelpWindow: FC<{ isVisible: boolean; setIsVisible: (isVisible: boolean) => void; onClose: () => void }> = ({
     isVisible,
     setIsVisible,
     onClose
@@ -158,22 +158,23 @@ export const HelpWindow: FC<{ isVisible: boolean; setIsVisible: Dispatch<SetStat
     return (
         <HelpAlertContext.Provider value={setAlertKey}>
             {isOpen && (
-                <DraggableWindow disableDrag initialPosition={MODAL_ORIGIN} unconstrainedPosition>
+                <DraggableWindow windowName="help" disableDrag initialPosition={MODAL_ORIGIN} unconstrainedPosition>
                     <div className="volt-help-modal">
                         <div className="volt-help-backdrop" aria-hidden="true" />
                         <section
                             ref={modalRef}
                             className="volt-help volt-card-shell volt-card-frame-3 has-classic-scrollbar"
+                            data-volt-part="window"
                             role="dialog"
                             aria-modal="true"
                             aria-labelledby="volt-help-title"
                             tabIndex={-1}
                         >
-                            <div className="volt-card-header-shell">
-                                <span id="volt-help-title" className="volt-card-title">
+                            <div className="volt-card-header-shell" data-volt-part="window-header">
+                                <span id="volt-help-title" className="volt-card-title" data-volt-part="window-title">
                                     <HelpFrameTitle text={LocalizeText('help.button.cfh')} width={448} />
                                 </span>
-                                <button type="button" className="volt-card-close-button" aria-label={LocalizeText('generic.close')} onClick={handleClose} />
+                                <button type="button" className="volt-card-close-button" data-volt-part="window-close" aria-label={LocalizeText('generic.close')} onClick={handleClose} />
                             </div>
                             <svg className="volt-help-filters" aria-hidden="true">
                                 <defs>
@@ -188,7 +189,7 @@ export const HelpWindow: FC<{ isVisible: boolean; setIsVisible: Dispatch<SetStat
                                     </filter>
                                 </defs>
                             </svg>
-                            <div className="volt-help-content">
+                            <div className="volt-help-content" data-volt-part="window-content">
                                 {showUser && (
                                     <div className="help-reported-user">
                                         {!isRoom && !isForum && (

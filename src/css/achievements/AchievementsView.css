@@ -9,7 +9,7 @@
     max-height: none !important;
     resize: none !important;
     padding: 0 !important;
-    --volt-card-surface: #e9e9e1;
+    --volt-card-surface: var(--habbo-frame-surface);
     border: 0 !important;
     font-family: HabboAirUbuntu, Ubuntu, sans-serif;
     image-rendering: var(--volt-pixel-art, pixelated);
@@ -600,11 +600,13 @@
     background: #ffff00;
 }
 
+/* ach_progressbar5 is 2px wide; AIR shows only its dark right column after the fill. */
 .air-achievement-progress__fill-cap {
     top: 3px;
     width: 1px;
     height: 17px;
     background-image: var(--air-achievement-progress-fill-cap);
+    background-position: -1px 0;
 }
 
 .volt-room-tools .room-tool-row .icon-room-achievements {

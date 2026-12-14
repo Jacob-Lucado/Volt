@@ -57,4 +57,18 @@ Thumbs.db
 # Agent instructions and internal docs are not part of the repository
 AGENTS.md
 CLAUDE.md
-/docs/
+/docs/*
+!/docs/plugins/
+
+# Built by packages/plugin-sdk and examples/build.mjs
+/packages/plugin-sdk/standins/
+/packages/plugin-sdk/types/
+/packages/plugin-sdk/.types-build/
+/packages/plugin-sdk/standard-images/
+/examples/dist/
+
+# The plugins and themes of a hotel are not part of a Volt release. Volt ships its own standard themes.
+/public/plugins/
+/public/themes/*
+!/public/themes/liquid-glass/
+!/public/themes/cyberpunk/

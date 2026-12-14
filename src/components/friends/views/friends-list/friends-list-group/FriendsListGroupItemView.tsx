@@ -5,6 +5,7 @@ import { GetConfigurationValue, GetUserProfile, LocalizeText, MessengerFriend, O
 import NativeListAtlas from '../../../../../assets/images/friends/native-list-atlas.png';
 import { LayoutBadgeImageView } from '../../../../../common';
 import { useFriends } from '../../../../../hooks';
+import { usePluginContextMenu } from '../../../../../plugins/PluginSlots';
 
 const faceCache = new Map<string, string>();
 
@@ -93,6 +94,7 @@ export const FriendsListGroupItemView: FC<{ friend: MessengerFriend; selected: b
     const { followFriend, updateRelationship } = useFriends();
     const relationshipMenuRef = useRef<HTMLDivElement>(null);
     const relationshipButtonRef = useRef<HTMLButtonElement>(null);
+    const pluginMenu = usePluginContextMenu('friend');
 
     useEffect(() => {
         if (!relationshipPosition) return;
@@ -100,7 +102,7 @@ export const FriendsListGroupItemView: FC<{ friend: MessengerFriend; selected: b
             if (!relationshipMenuRef.current?.contains(event.target as Node) && !relationshipButtonRef.current?.contains(event.target as Node)) setRelationshipPosition(null);
         };
         const close = () => setRelationshipPosition(null);
-        const keydown = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') close(); };
+        const keydown = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) close(); };
         window.addEventListener('mousedown', outside);
         window.addEventListener('keydown', keydown);
         window.addEventListener('scroll', close, true);
@@ -124,8 +126,9 @@ export const FriendsListGroupItemView: FC<{ friend: MessengerFriend; selected: b
         relationshipButtonRef.current?.focus();
     };
 
-    return <div className={`hfl-friend${rowIndex % 2 ? ' alternate' : ''}${selected ? ' selected' : ''}`} role="button" tabIndex={0}
+    return <><div className={`hfl-friend${rowIndex % 2 ? ' alternate' : ''}${selected ? ' selected' : ''}`} role="button" tabIndex={0}
         onClick={() => selectFriend(friend.id)} onDoubleClick={() => friend.online && OpenMessengerChat(friend.id)}
+        {...pluginMenu.bind(friend.id > 0 ? { userId: friend.id, name: friend.name, isOnline: friend.online } : null)}
         onKeyDown={(event) => { if (event.target === event.currentTarget && event.key === 'Enter') selectFriend(friend.id); }}>
         <div className="hfl-friend-avatar">
             {!!friend.figure && (friend.id < 0 ? <LayoutBadgeImageView badgeCode={friend.figure} isGroup scale={0.5} showInfo={false} />
@@ -147,5 +150,5 @@ export const FriendsListGroupItemView: FC<{ friend: MessengerFriend; selected: b
             {['none', 'heart', 'smile', 'bobba'].map((type, index) => <button key={type} type="button" className={type}
                 aria-label={LocalizeText(`relationship.status.${type}`)} onClick={() => setRelationship(index)} />)}
         </div>, document.body)}
-    </div>;
+    </div>{pluginMenu.view}</>;
 };

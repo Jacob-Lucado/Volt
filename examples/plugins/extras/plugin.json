@@ -1,0 +1,8 @@
+{
+    "id": "extras",
+    "name": "Extras",
+    "version": "1.0.0",
+    "authors": ["Volt"],
+    "api": "1.5",
+    "texts": { "en": "texts/en.json" }
+}

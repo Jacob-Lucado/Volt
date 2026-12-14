@@ -12,7 +12,7 @@
     resize: none !important;
     padding: 0 !important;
     border: 0 !important;
-    --volt-card-surface: #e9e9e1;
+    --volt-card-surface: var(--habbo-frame-surface);
     font-family: HabboAirUbuntu, Ubuntu, sans-serif;
     image-rendering: var(--volt-pixel-art, pixelated);
 }
@@ -306,6 +306,21 @@
     --air-round-fill: #edb23a;
 }
 
+/* The header's right-aligned item list (x 285, width 56, spacing 5) holds the time left and the 14x20 hourglass. */
+.air-quest-hourglass {
+    display: inline-block;
+    width: 14px;
+    height: 20px;
+    background-image: url('../../assets/images/quests/icon-hourglass.png');
+    image-rendering: var(--volt-pixel-art, pixelated);
+}
+
+.air-quest-hourglass--header {
+    position: absolute;
+    top: 10px;
+    left: 332px;
+}
+
 .air-quest-image {
     position: absolute;
     top: 38px;
@@ -354,9 +369,9 @@
     padding: 0;
     border: 0;
     border-style: solid;
-    border-image-source: var(--habbo-skin-shiny-thick);
-    border-image-slice: 5 fill;
-    border-image-width: 5px;
+    border-image-source: var(--volt-image-button-thick);
+    border-image-slice: var(--volt-image-button-thick-slice) fill;
+    border-image-width: var(--volt-image-button-thick-width);
     border-image-repeat: stretch;
     background: transparent;
     cursor: pointer;
@@ -365,12 +380,12 @@
 
 .air-quest-accept:hover,
 .air-quest-get-hc:hover {
-    border-image-source: var(--habbo-skin-shiny-thick-hover);
+    border-image-source: var(--volt-image-button-thick-hover);
 }
 
 .air-quest-accept:active,
 .air-quest-get-hc:active {
-    border-image-source: var(--habbo-skin-shiny-thick-pressed);
+    border-image-source: var(--volt-image-button-thick-pressed);
 }
 
 /* get_hc_btn is coloured 0x01a101: the thick skin multiplied by that colour. */

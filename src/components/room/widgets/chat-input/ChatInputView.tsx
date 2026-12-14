@@ -1,10 +1,13 @@
 import { GetRoomEngine, RoomObjectCategory, RoomObjectType } from '@volt/renderer';
-import { FC, PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChatMessageTypeEnum, CreateLinkEvent, GetConfigurationValue, LocalizeText, localizeWithFallback, RoomWidgetUpdateChatInputContentEvent } from '../../../../api';
 import { IsTouchLayout, useVoltLayout } from '../../../../api/touch/VoltLayout';
 import { Text } from '../../../../common';
 import { useChatHelpButton, useChatInputWidget, useClientAccessLists, useRoom, useSessionInfo, useUiEvent, useUserDataSnapshot } from '../../../../hooks';
+import { clearChatField, publishChatField, useChatFieldAria } from '../../../../plugins/chatField';
+import { PluginScreenPartsView } from '../../../../plugins/PluginSlots';
+import { usePlaceElement } from '../../../../shell/namedPlaces';
 import { ChatInputHabbiconSelectorView } from './ChatInputHabbiconSelectorView';
 import { ChatInputStyleSelectorView } from './ChatInputStyleSelectorView';
 import { ChatInputTouchPeopleView, TouchChatPerson } from './ChatInputTouchPeopleView';
@@ -26,7 +29,7 @@ const keepChatFocus = (event: PointerEvent) => event.preventDefault();
 
 export const ChatInputView: FC<{}> = (props) => {
     const [chatValue, setChatValue] = useState<string>('');
-    const [portalTarget, setPortalTarget] = useState<HTMLElement>(null);
+    const portalTarget = usePlaceElement('toolbar.chat-field');
     const { chatStyleId = 0, updateChatStyleId = null } = useSessionInfo();
     const {
         selectedUsername = '',
@@ -52,6 +55,9 @@ export const ChatInputView: FC<{}> = (props) => {
     const [touchMode, setTouchMode] = useState<TouchChatMode>('say');
     const [whisperTarget, setWhisperTarget] = useState('');
     const [people, setPeople] = useState<readonly TouchChatPerson[]>([]);
+    const [isFocused, setIsFocused] = useState(false);
+    const [caretRequest, setCaretRequest] = useState(0);
+    const comboboxProps = useChatFieldAria();
 
     const chatModeIdWhisper = useMemo(() => LocalizeText('widgets.chatinput.mode.whisper'), []);
     const chatModeIdShout = useMemo(() => LocalizeText('widgets.chatinput.mode.shout'), []);
@@ -164,6 +170,14 @@ export const ChatInputView: FC<{}> = (props) => {
         [setIsTyping, setIsIdle]
     );
 
+    const setTextFromPlugin = useCallback(
+        (text: string) => {
+            updateChatInput(text.slice(0, maxChatLength));
+            setCaretRequest((request) => request + 1);
+        },
+        [updateChatInput, maxChatLength]
+    );
+
     const showTouchChat = () => {
         document.documentElement.dataset.voltChatOpen = 'true';
     };
@@ -220,7 +234,7 @@ export const ChatInputView: FC<{}> = (props) => {
 
     const onKeyDownEvent = useCallback(
         (event: KeyboardEvent) => {
-            if (floodBlocked || !inputRef.current || anotherInputHasFocus()) return;
+            if (event.defaultPrevented || floodBlocked || !inputRef.current || anotherInputHasFocus()) return;
 
             if (isTouch && document.activeElement !== inputRef.current) return;
             if (document.activeElement !== inputRef.current) setInputFocus();
@@ -295,6 +309,24 @@ export const ChatInputView: FC<{}> = (props) => {
         inputRef.current.parentElement.dataset.value = chatValue;
     }, [chatValue]);
 
+    const hasField = !!roomSession && !roomSession.isSpectator && !!portalTarget && !floodBlocked;
+
+    useEffect(() => {
+        if (!hasField) setIsFocused(false);
+    }, [hasField]);
+
+    useEffect(() => {
+        publishChatField(hasField ? inputRef.current : null, chatValue, isFocused, setTextFromPlugin);
+    }, [hasField, isTouch, portalTarget, chatValue, isFocused, setTextFromPlugin]);
+
+    useEffect(() => clearChatField, []);
+
+    useLayoutEffect(() => {
+        const input = inputRef.current;
+
+        if (caretRequest && input) input.setSelectionRange(input.value.length, input.value.length);
+    }, [caretRequest]);
+
     useEffect(() => {
         if (isTouch) return;
 
@@ -332,29 +364,6 @@ export const ChatInputView: FC<{}> = (props) => {
         return () => window.clearInterval(interval);
     }, [isTouch, roomSession]);
 
-    useEffect(() => {
-        if (!roomSession) return;
-
-        if (portalTarget && portalTarget.isConnected) return;
-
-        let frame = 0;
-
-        const locate = () => {
-            const target = document.getElementById('toolbar-chat-input-container');
-
-            if (target) {
-                setPortalTarget(target);
-                return;
-            }
-
-            frame = window.requestAnimationFrame(locate);
-        };
-
-        locate();
-
-        return () => window.cancelAnimationFrame(frame);
-    }, [roomSession, portalTarget]);
-
     if (!roomSession || roomSession.isSpectator || !portalTarget) return null;
 
     if (isTouch) {
@@ -372,7 +381,8 @@ export const ChatInputView: FC<{}> = (props) => {
         return createPortal(
             <div className="volt-touch-chat" data-chat-mode={touchMode}>
                 {touchMode === 'whisper' && <ChatInputTouchPeopleView people={people} whisperTarget={whisperTarget} selectWhisperTarget={setWhisperTarget} />}
-                <div className="volt-touch-chat-bar">
+                <div className="volt-touch-chat-bar" data-volt-part="chat-field">
+                    <PluginScreenPartsView place="chat-field" />
                     <button
                         className="volt-touch-chat-mode"
                         type="button"
@@ -394,8 +404,13 @@ export const ChatInputView: FC<{}> = (props) => {
                                 placeholder={placeholder}
                                 type="text"
                                 value={chatValue}
+                                {...comboboxProps}
+                                onBlur={() => setIsFocused(false)}
                                 onChange={(event) => updateChatInput(event.target.value)}
-                                onFocus={showTouchChat}
+                                onFocus={() => {
+                                    setIsFocused(true);
+                                    showTouchChat();
+                                }}
                             />
                         </div>
                     )}
@@ -425,18 +440,23 @@ export const ChatInputView: FC<{}> = (props) => {
         // left cap via a negative margin. With justify-between, hiding an optional
         // trailing button (habbicons disabled) redistributes the slack between the
         // trigger and the bubble, exposing the cap and opening a gap.
-        <div className="volt-chat-input-container swf-chat-input relative flex w-full items-center justify-start overflow-visible">
+        <div className="volt-chat-input-container swf-chat-input relative flex w-full items-center justify-start overflow-visible" data-volt-part="chat-field">
+            <PluginScreenPartsView place="chat-field" />
             <ChatInputStyleSelectorView chatStyleId={chatStyleId} chatStyleIds={selectableChatStyleIds} selectChatStyleId={updateChatStyleId} />
             {!floodBlocked && (
                 <div className="flex-1 items-center input-sizer swf-chat-input-sizer" {...hoverRegionProps}>
                     <input
                         ref={inputRef}
+                        aria-label={LocalizeText('widgets.chatinput.default')}
                         className="swf-chat-input-field w-full border-none bg-transparent"
                         maxLength={maxChatLength}
                         placeholder={LocalizeText('widgets.chatinput.default')}
                         type="text"
                         value={chatValue}
+                        {...comboboxProps}
+                        onBlur={() => setIsFocused(false)}
                         onChange={(event) => updateChatInput(event.target.value)}
+                        onFocus={() => setIsFocused(true)}
                         onMouseDown={(event) => setInputFocus()}
                     />
                 </div>

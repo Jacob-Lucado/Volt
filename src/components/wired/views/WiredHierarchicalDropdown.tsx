@@ -183,7 +183,7 @@ export const WiredHierarchicalDropdown: FC<WiredHierarchicalDropdownProps> = ({ 
         };
         const onKeyDown = (event: KeyboardEvent) =>
         {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
 
             event.stopPropagation();
             close();
@@ -273,9 +273,7 @@ export const WiredHierarchicalDropdown: FC<WiredHierarchicalDropdownProps> = ({ 
         <>
             <button ref={fieldRef} type="button" className="volt-wired-hdropdown" aria-label={caption} aria-expanded={isOpen} disabled={disabled}
                 onClick={() => (isOpen ? close() : open())}>
-                <WiredInputBorderSkin />
                 <span className="volt-wired-hdropdown__label"><NativeText text={label} textStyle="il_regular" background={0xffffff} /></span>
-                <span className="volt-wired-hdropdown__arrow" aria-hidden="true" />
             </button>
             {isOpen && createPortal(
                 <div ref={popupRef} className="volt-wired-hdropdown__popup">

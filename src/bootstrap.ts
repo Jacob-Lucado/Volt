@@ -1,3 +1,4 @@
+import { GetAppViewportSize } from './api/utils/AppViewportSize';
 import { derivePetConfig, DerivedPetConfig, PetDefinition } from './api/volt/PetData';
 import { parseJsonDocument, UiJsonMode } from './json/JsonDocumentParser';
 import { configFileUrl, getClientMode, installSecureFetch } from './secure-assets';
@@ -458,13 +459,13 @@ await bootstrapHotelConfiguration({
 });
 
 if (ssoTicket) {
-    const viewport = window.visualViewport;
-    startHotelRuntime(viewport?.width ?? window.innerWidth, viewport?.height ?? window.innerHeight).catch(() => {});
+    const { width, height } = GetAppViewportSize();
+    startHotelRuntime(width, height).catch(() => {});
 }
 
 appModule
     .then(({ mountApp }) => {
-        mountApp();
+        mountApp(deployBaseUrl());
         setBootDebug('boot: app mounted');
     })
     .catch((error) => {

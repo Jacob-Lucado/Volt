@@ -16,12 +16,19 @@
     isolation: isolate;
 }
 
+/* Full-width buttons side by side share their row. */
+.flex:not(.flex-col) > .air-skin-button.w-full {
+    flex: 1 1 0;
+}
+
 .air-skin-button::before {
     position: absolute;
     inset: 0;
     z-index: -1;
     box-sizing: border-box;
-    border: var(--air-skin-cap) solid transparent;
+    border-width: var(--air-skin-cap);
+    border-style: solid;
+    border-color: transparent;
     border-image: var(--air-skin) var(--air-skin-slice) fill / var(--air-skin-cap) stretch;
     content: '';
     image-rendering: pixelated;

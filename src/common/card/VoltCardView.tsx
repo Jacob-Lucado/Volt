@@ -1,6 +1,6 @@
 import { FC, useMemo, useRef, useState } from 'react';
 import { Column, ColumnProps } from '..';
-import { DraggableWindow, DraggableWindowPosition, DraggableWindowProps } from '../draggable-window';
+import { DraggableWindow, DraggableWindowPosition, DraggableWindowProps, publicWindowName } from '../draggable-window';
 import { CardResizeHandle } from './CardResizeHandle';
 import { NativeFrameShadow } from './NativeFrameShadow';
 import { VoltCardContextProvider } from './VoltCardContext';
@@ -42,19 +42,22 @@ export const VoltCardView: FC<VoltCardViewProps> = (props) => {
         unconstrainedPosition,
         onPositionChange,
         touchPresentation,
+        windowName,
         ...rest
     } = props;
     const elementRef = useRef<HTMLDivElement>(null);
-    const [isNativeShadowDrawn, setIsNativeShadowDrawn] = useState(false);
+    // null while the native shadow is still being drawn, then whether it was drawn.
+    const [isNativeShadowDrawn, setIsNativeShadowDrawn] = useState<boolean | null>(null);
 
     const isWired =
         classNames.some((name) => name === 'volt-wired' || name.startsWith('volt-wired ')) ||
         (typeof rest.className === 'string' && rest.className.split(/\s+/).includes('volt-wired'));
     const resolvedFrameStyle = isWired ? null : frameStyle;
     const resolvedOverflow = overflow ?? (resolvedFrameStyle === 3 ? 'visible' : 'hidden');
-    // An explicit dragStyle filter keeps winning; the CSS shadow stays until the native one is actually drawn and returns if it cannot be.
+    // An explicit dragStyle filter keeps winning. The CSS shadow is only the fallback for a native shadow that cannot be drawn: it is not shown
+    // while the native one is drawn, because a filter that comes and goes right after opening can leave the window unpainted in Safari.
     const hasNativeShadow = nativeShadow && resolvedFrameStyle === 3 && !dragStyle?.filter;
-    const isCssShadowOff = hasNativeShadow && isNativeShadowDrawn;
+    const isCssShadowOff = hasNativeShadow && isNativeShadowDrawn !== false;
 
     const getClassNames = useMemo(() => {
         const newClassNames: string[] = [isResizable ? 'resize' : 'resize-none', 'volt-card', 'volt-card-shell', `theme-${theme}`];
@@ -84,9 +87,10 @@ export const VoltCardView: FC<VoltCardViewProps> = (props) => {
                 touchPresentation={touchPresentation}
                 uniqueKey={uniqueKey}
                 windowPosition={windowPosition}
+                namesItsChild
             >
                 {hasNativeShadow && <NativeFrameShadow targetRef={elementRef} onReadyChange={setIsNativeShadowDrawn} />}
-                <Column classNames={getClassNames} gap={gap} innerRef={elementRef} overflow={resolvedOverflow} position={position} {...rest}>
+                <Column classNames={getClassNames} gap={gap} innerRef={elementRef} overflow={resolvedOverflow} position={position} data-volt-part="window" data-volt-window={publicWindowName(windowName, uniqueKey)} {...rest}>
                     {children}
                     {isResizable && resolvedFrameStyle === 3 && <CardResizeHandle uniqueKey={uniqueKey} elementRef={elementRef} resizeAxis={resizeAxis} />}
                 </Column>

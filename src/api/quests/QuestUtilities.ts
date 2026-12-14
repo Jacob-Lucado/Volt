@@ -39,6 +39,16 @@ export const getQuestPromptFrameUrl = (quest: QuestMessageData, frame: 'a' | 'b'
 export const getQuestImageUrl = (quest: QuestMessageData): string =>
     getQuestingImageUrl(getQuestImageName(quest.campaignCode, quest.localizationCode, quest.imageVersion, quest.waitPeriodSeconds > 0));
 
+/** HabboQuestEngine.isSeasonalQuest: the calendar's campaigns start with the configured prefix and stay out of the quests list. */
+export const isSeasonalCalendarQuest = (quest: QuestMessageData): boolean => {
+    const prefix = GetConfigurationValue<string>('seasonalQuestCalendar.campaignPrefix', '');
+
+    return !!prefix && quest.campaignCode.startsWith(prefix);
+};
+
+/** The header of a quest with an end time shows the time left, as `getFriendlyTime(seconds, '.short', 3)`. */
+export const getQuestTimeLeftText = (secondsLeft: number): string => FriendlyTime.format(secondsLeft, '.short', 3);
+
 export const getCampaignImageUrl = (campaignCode: string): string => getQuestingImageUrl(campaignCode);
 
 export const getCampaignLocalizationKey = (campaignCode: string): string => `quests.${campaignCode}`;
@@ -74,17 +84,6 @@ export const getCampaignCounterStyle = (completedQuests: number, completedCampai
 
 /** The official list hides the reward when the type is unknown or the amount is empty. */
 export const isQuestRewardVisible = (activityPointType: number, amount: number): boolean => activityPointType >= -1 && amount > 0;
-
-/** activityPointType -1 is credits, every other value is a points type (0 duckets, 5 diamonds). */
-export const getActivityPointName = (activityPointType: number): string => {
-    if (activityPointType === -1) return localizeWithFallback('quests.currency.credits', 'Credits');
-
-    if (activityPointType === 0) return localizeWithFallback('quests.currency.duckets', 'Duckets');
-
-    if (activityPointType === 5) return localizeWithFallback('quests.currency.diamonds', 'Diamonds');
-
-    return localizeWithFallback(`activitypoint.name.${activityPointType}`, 'Points');
-};
 
 /** The currency icon type of `LayoutCurrencyIcon`: credits use -1 in the client sprite set. */
 export const getActivityPointIconType = (activityPointType: number): number => activityPointType;

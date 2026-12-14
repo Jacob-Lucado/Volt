@@ -4,6 +4,7 @@ import { GetConfigurationValue, LocalizeText, ProcessRoomObjectOperation, SendMe
 import { Button, Column, Flex, LayoutPetImageView } from '../../../../../common';
 import { useRoom, useSessionInfo } from '../../../../../hooks';
 import { HasPermission, Permission } from '../../../../../api/permissions';
+import { PluginInfoStandButtonsView, PluginInfoStandPartsView } from '../../../../../plugins/PluginSlots';
 import { InfoStandCenteredText } from './InfoStandCenteredText';
 import energyIcon from '../../../../../assets/images/infostand/pet/icon_pet_energy.png';
 import experienceIcon from '../../../../../assets/images/infostand/pet/icon_pet_experience.png';
@@ -261,8 +262,10 @@ export const InfoStandWidgetPetView: FC<InfoStandWidgetPetViewProps> = ({ avatar
                     <InfoStandCenteredText className="volt-pet-infostand__line" style={{ top: 294 }} width={173}>
                         {LocalizeText('infostand.text.petowner', ['name'], [avatarInfo.ownerName])}
                     </InfoStandCenteredText>
+                    <PluginInfoStandPartsView className="volt-pet-infostand__plugin-parts" info={avatarInfo} />
                 </div>
                 {actions}
+                <PluginInfoStandButtonsView info={avatarInfo} />
             </Column>
         );
 
@@ -317,8 +320,10 @@ export const InfoStandWidgetPetView: FC<InfoStandWidgetPetViewProps> = ({ avatar
                 <InfoStandCenteredText className="volt-pet-infostand__line" style={{ top: 285 }} width={173}>
                     {LocalizeText('infostand.text.petowner', ['name'], [avatarInfo.ownerName])}
                 </InfoStandCenteredText>
+                <PluginInfoStandPartsView className="volt-pet-infostand__plugin-parts" info={avatarInfo} />
             </div>
             {actions}
+            <PluginInfoStandButtonsView info={avatarInfo} />
         </Column>
     );
 };
